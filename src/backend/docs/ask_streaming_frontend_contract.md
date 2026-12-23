@@ -1,16 +1,11 @@
 # Ask Streaming Frontend Contract
 
-This update keeps the old `/ask/{session_id}` polling flow and adds an optional streaming answer flow.
+Choose polling for a single final result, or Server-Sent Events (SSE) to display partial answers as they arrive.
 
-## What Changed
-
-- Existing legacy mode is unchanged:
-  - `POST /ask/{session_id}` with default `response_mode: "legacy"` still returns `202 queued` for async mode.
-  - Frontend can keep polling `GET /query_task/{task_id}` exactly as before.
-- New streaming mode:
-  - `POST /ask/{session_id}` with `response_mode: "stream"` returns `text/event-stream`.
-  - `POST /ask/{session_id}/stream` is an equivalent explicit streaming endpoint.
-  - The backend streams LLM token deltas directly, then emits a final `done` event with the complete old-style result JSON.
+| Mode | Request | Response |
+| --- | --- | --- |
+| `legacy` (default) | `POST /ask/{session_id}` with `mode=async` | HTTP 202 and a task ID. Poll `GET /query_task/{task_id}`. |
+| `stream` | `POST /ask/{session_id}` with `response_mode=stream` or `POST /ask/{session_id}/stream` | `text/event-stream` with deltas followed by the final result. |
 
 ## Request
 
@@ -65,8 +60,12 @@ Frontend display rule:
 
 ## Fetch Example
 
+This example assumes your UI supplies `sessionId`, `question` and the rendering callbacks. Clear the loading indicator in a `finally` block around the caller.
+
 ```js
-const res = await fetch(`/ask/${sessionId}`, {
+// Use an empty base for direct same-origin backend access.
+const base = "/api";
+const res = await fetch(`${base}/ask/${sessionId}`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
@@ -76,14 +75,19 @@ const res = await fetch(`/ask/${sessionId}`, {
   })
 });
 
+if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
 const reader = res.body.getReader();
 const decoder = new TextDecoder();
 let buffer = "";
 let answer = "";
+let completed = false;
 
 while (true) {
   const { value, done } = await reader.read();
-  if (done) break;
+  if (done) {
+    if (!completed) throw new Error("Answer stream ended before completion");
+    break;
+  }
   buffer += decoder.decode(value, { stream: true });
 
   const parts = buffer.split("\n\n");
@@ -103,22 +107,15 @@ while (true) {
       answer += data.delta || "";
       renderStreamingAnswer(answer);
     } else if (event === "done") {
-      renderFinalResult(data.result);
+      completed = true;
+      if (data.status === "error") showError(data.message || "Answer failed");
+      else renderFinalResult(data.result);
     } else if (event === "error") {
       showError(data.message);
     }
   }
 }
 ```
-
-## Frontend Toggle
-
-Expose a setting such as:
-
-- `legacy`: stable polling mode, waits for final complete JSON.
-- `stream`: progressive mode, shows token streaming, then reconciles with final JSON.
-
-The backend default is `legacy`, so existing clients remain compatible.
 
 ## Legacy Polling Notes
 

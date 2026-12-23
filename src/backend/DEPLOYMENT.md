@@ -5,7 +5,7 @@ This guide describes how to deploy the Em2Mem Online Server on a new GPU server 
 ## Target Layout
 
 ```text
-lightmem_omni-online-server-release/
+src/backend/
   .venv/             general API, query, memory, visual, and live ingest runtime
   .venv_whisperx/    ASR/preprocess runtime with WhisperX and CUDA packages
   .env               local secrets and deployment configuration
@@ -20,28 +20,26 @@ Use `.venv` for most services. Use `.venv_whisperx` for `harnesses/em2mem_online
 ## System Requirements
 
 - Linux server with an NVIDIA GPU and working CUDA driver.
-- Python 3.10 or newer. Python 3.11 is recommended for the general server environment.
+- Python 3.10–3.12. Python 3.11 is recommended for the general server environment.
 - `ffmpeg` and `ffprobe` on `PATH`, or explicit `EM2MEM_FFMPEG_BIN` and `EM2MEM_FFPROBE_BIN`.
 - Docker if you want to run the bundled SRS live media helper.
 - Outbound internet access for Python packages, Hugging Face model downloads, and OpenAI-compatible APIs.
 - OpenAI-compatible API key and base URL, or another configured LLM backend supported by the code.
 
-Install basic system packages with your distribution package manager:
+On Debian or Ubuntu, install the system packages below. The following steps assume `python3.11` and its venv module are installed. Adjust the interpreter name to match your installation.
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y python3 python3-venv python3-dev build-essential ffmpeg git curl unzip
 ```
 
-## Unpack The Release
+## Working directory
+
+From a [LightMem-Omni checkout](../../README.md#quick-start), run the remaining commands in the backend directory. If using a standalone backend archive, start in its directory containing `pyproject.toml` and `scripts/`.
 
 ```bash
-cd /opt/em2mem
-unzip /path/to/lightmem_omni-online-server-release.zip
-cd lightmem_omni-online-server-release
+cd src/backend
 ```
-
-Any path is fine. Avoid placing model weights or runtime data inside git-tracked directories unless they are ignored.
 
 ## Create `.venv`
 
@@ -54,10 +52,10 @@ python -m pip install --upgrade pip setuptools wheel
 python -m pip install -e .
 ```
 
-Install the GPU package set that matches your CUDA driver. A typical setup is:
+If you use a custom CUDA wheel index, set `PYTORCH_INDEX_URL` to the index compatible with your driver before running this command.
 
 ```bash
-python -m pip install torch torchvision --index-url <your-pytorch-cuda-wheel-index>
+python -m pip install torch torchvision --index-url "$PYTORCH_INDEX_URL"
 ```
 
 If you want all optional GPU packages in this environment:
@@ -71,11 +69,12 @@ python -m pip install -e ".[gpu]"
 The `.venv_whisperx` environment runs `harnesses/em2mem_online/workers/worker.py`, including video preprocessing, chunk ASR, realtime audio ASR, WhisperX, partial transcript storage, and transcript backfill.
 
 ```bash
-python3.10 -m venv .venv_whisperx
+python3.11 -m venv .venv_whisperx
 source .venv_whisperx/bin/activate
 python -m pip install --upgrade pip setuptools wheel
 python -m pip install -e ".[asr,gpu]"
-python -m pip install whisperx
+deactivate
+source .venv/bin/activate
 ```
 
 If WhisperX or PyTorch needs a specific CUDA wheel, install that wheel first, then reinstall WhisperX. Keep `.venv_whisperx` separate from `.venv` when ASR dependencies conflict with query or visual dependencies.
@@ -85,18 +84,19 @@ If WhisperX or PyTorch needs a specific CUDA wheel, install that wheel first, th
 Create a local `.env` from the template:
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
-Edit `.env` and set at least:
+Replace the template placeholders, including the optional admin token. The launch scripts source `.env` in Bash. Keep any existing token or leave it empty for local testing. Set the four vision model names to models your provider serves. For text embeddings, follow the [source guide](../../deploy/SOURCE.md#visual-retrieval) or set `EM2MEM_TEXT_EMBED_BACKEND=openai` and `EM2MEM_TEXT_EMBED_MODEL` to your provider’s embedding model.
 
 ```bash
 EM2MEM_API_HOST=0.0.0.0
 EM2MEM_API_PORT=8000
 EM2MEM_CORS_ORIGINS=http://localhost:5173,https://your-frontend.example.com
 
-OPENAI_API_KEY=<your-key>
-OPENAI_BASE_URL=<your-openai-compatible-base-url>
+OPENAI_API_KEY=your-api-key
+OPENAI_BASE_URL=https://your-provider.example/v1
+EM2MEM_RUNTIME_ADMIN_TOKEN=
 
 EM2MEM_FFMPEG_BIN=ffmpeg
 EM2MEM_FFPROBE_BIN=ffprobe
@@ -135,12 +135,12 @@ Use direct local/internal pull URLs instead:
 EM2MEM_LIVE_RTMP_ENABLED=1
 EM2MEM_WEBRTC_WHIP_ENABLED=1
 EM2MEM_LIVE_RTMP_SCHEME=rtmp
-EM2MEM_LIVE_RTMP_DOMAIN=<server-public-hostname-or-ip>
+EM2MEM_LIVE_RTMP_DOMAIN=your-domain.example.com
 EM2MEM_LIVE_RTMP_PUBLIC_PORT=1935
 EM2MEM_LIVE_RTMP_INTERNAL_PULL_BASE=rtmp://127.0.0.1:1935/live
 
 EM2MEM_WEBRTC_WHIP_SCHEME=http
-EM2MEM_WEBRTC_WHIP_DOMAIN=<server-public-hostname-or-ip>
+EM2MEM_WEBRTC_WHIP_DOMAIN=your-domain.example.com
 EM2MEM_WEBRTC_WHIP_PUBLIC_PORT=1985
 EM2MEM_WEBRTC_WHIP_PATH=/rtc/v1/whip/
 EM2MEM_WEBRTC_WHIP_APP=live
@@ -150,50 +150,14 @@ If API, SRS, and workers are split across machines later, set `EM2MEM_LIVE_PULL_
 
 ## Local Qwen3.5-9B LLM
 
-The local LLM uses an isolated vLLM environment and does not modify the main
-worker environment. Model weights, the vLLM environment, logs, and runtime
-profile selection are ignored by Git.
-
-Install the pinned serving environment and download the official ModelScope
-snapshot:
-
-```bash
-scripts/setup_local_qwen35_env.sh
-scripts/download_local_qwen35_model.sh
-```
-
-The default deployment uses GPU 2, a 16K context window, two active sequences,
-and up to nine images per prompt. The backend sends at most three images for
-each evidence segment and caps the complete request at nine images, matching
-`--limit-mm-per-prompt '{"image":9,"video":0}'`. It disables Qwen thinking
-output so existing JSON parsers and answer streaming receive only final
-content.
-
-Select the local profile and restart workers while keeping the public API up:
-
-```bash
-scripts/select_llm_profile.sh local-qwen35
-scripts/stop_server_and_workers.sh --keep-api --force
-```
-
-Check the service and run protocol smoke tests:
-
-```bash
-scripts/local_qwen35_health.sh
-.venv/bin/python scripts/smoke_test_local_qwen35.py
-```
+Follow [the local Qwen3.5 setup](../../deploy/SOURCE.md#local-qwen) after starting the API. The default deployment uses GPU 2, a 16K context window, two active sequences and up to nine images per prompt. The backend sends at most three images per evidence segment.
 
 Return to the remote endpoint configured in `.env`:
 
 ```bash
 scripts/select_llm_profile.sh remote
-scripts/stop_server_and_workers.sh --keep-api --force
+scripts/stop_server_and_workers.sh --keep-api
 ```
-
-The implementation is maintained on the `feature/local-qwen35-9b` branch.
-Switching back to `main` restores the original code at commit `f1195a2`.
-Select the remote profile before switching branches if the local model should
-also release GPU memory.
 
 ## Rolling Audio ASR Defaults
 
@@ -227,81 +191,46 @@ Open or proxy these ports as needed:
 - `1935/tcp`: RTMP publish and pull.
 - `1985/tcp`: SRS HTTP API and WHIP endpoint in the bundled helper.
 - `8080/tcp`: SRS HTTP server, if enabled.
-- `8000/tcp`: Em2Mem API.
+- `8000/tcp` for the EM²Mem API and `8000/udp` for SRS WebRTC media.
 
 Production deployments should add TLS, authentication, reverse proxy rules, and firewall policy outside this repository.
 
 ## Start The API And Workers
 
-Use separate terminals, tmux panes, systemd units, or a process supervisor.
-
-API:
+From `src/backend`, start the API and worker group once. The launcher includes preprocessing and activates `.venv_whisperx` for that worker when available.
 
 ```bash
 source .venv/bin/activate
 scripts/start_api.sh
-```
-
-All workers:
-
-```bash
-source .venv/bin/activate
 scripts/start_online_all_workers.sh
 ```
 
-Scale refine workers:
-
-```bash
-source .venv/bin/activate
-EM2MEM_MST_REFINE_WORKER_COUNT=4 scripts/start_online_all_workers.sh
-```
-
-Manual worker split:
-
-```bash
-source .venv/bin/activate
-scripts/start_online_stream_worker.sh
-scripts/start_online_live_ingest_worker.sh
-scripts/start_online_mst_refine_worker.sh
-scripts/start_online_mst_consolidation_worker.sh
-scripts/start_online_visual_worker.sh
-scripts/start_online_memory_worker.sh
-scripts/start_online_query_worker.sh
-```
-
-ASR/preprocess worker:
-
-```bash
-source .venv_whisperx/bin/activate
-scripts/start_online_worker.sh
-```
-
-`scripts/start_online_all_workers.sh` also starts `scripts/start_online_worker.sh`; because that script auto-activates `.venv_whisperx`, the preprocess worker can use the WhisperX environment while other workers use `.venv`.
+To change the number of refinement workers, set `EM2MEM_MST_REFINE_WORKER_COUNT` in `.env` before startup. For individual processes see the [worker scripts](README.md#-scripts). To stop without restarting, run `scripts/stop_server_and_workers.sh --no-start`.
 
 ## Smoke Tests
 
 Health and stream creation:
 
 ```bash
-curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/ping
 curl -X POST http://127.0.0.1:8000/stream/start \
   -H 'Content-Type: application/json' \
-  -d '{"input_mode":"frame_audio","chunk_duration":5.0}'
+  -d '{"input_mode":"frame_audio_stream"}'
 ```
 
-Ask an asynchronous query:
+Upload [a frame or audio chunk](README.md#api-examples) first. Set `SESSION_ID` to the returned `session_id`, submit a question, then set `TASK_ID` to the returned task ID before polling.
 
 ```bash
-curl -X POST http://127.0.0.1:8000/ask/<session_id> \
+curl -X POST http://127.0.0.1:8000/ask/${SESSION_ID} \
   -H 'Content-Type: application/json' \
   -d '{"question":"What is happening now?","memory_mode":"auto"}'
-curl http://127.0.0.1:8000/query_task/<task_id>
+curl http://127.0.0.1:8000/query_task/${TASK_ID}
 ```
 
 Audit live audio ASR windows without triggering ASR:
 
 ```bash
-python scripts/audit_live_audio_asr_windows.py --session-id <session_id> --json
+python scripts/audit_live_audio_asr_windows.py --session-id "$SESSION_ID" --json
 ```
 
 Monitor the pipeline:

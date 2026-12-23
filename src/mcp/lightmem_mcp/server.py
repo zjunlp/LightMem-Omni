@@ -22,10 +22,9 @@ def _json_text(payload: dict[str, Any]) -> str:
 def _make_image_content(raw_bytes: bytes, image_format: str) -> mcp_types.ImageContent:
     b64 = base64.b64encode(raw_bytes).decode("ascii")
     mime = f"image/{(image_format or 'jpeg').lower()}"
-    try:
-        return mcp_types.ImageContent(type="image", data=b64, mime_type=mime)
-    except TypeError:  # pragma: no cover - mcp v1 camelCase fallback
+    if "mimeType" in mcp_types.ImageContent.model_fields:  # MCP SDK v1
         return mcp_types.ImageContent(type="image", data=b64, mimeType=mime)
+    return mcp_types.ImageContent(type="image", data=b64, mime_type=mime)
 
 
 def create_mcp_server(

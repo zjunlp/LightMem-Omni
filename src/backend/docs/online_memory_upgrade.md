@@ -1,8 +1,6 @@
 # Online memory retrieval and evidence upgrade
 
-This update retains the current, short-term, long-term, and interaction-cache
-tiers. It improves their publication, retrieval, and answer-context boundaries;
-it does not replace the offline implementation under `research/em2mem/`.
+The online backend combines current, short-term and long-term memory with an interaction cache. See [EM²Mem](../../../research/em2mem/README.md) for the separate offline research pipeline.
 
 ## Memory construction and publication
 
@@ -82,8 +80,8 @@ paths are not transferred. See [Memory import and export](memory_import_export.m
 
 The [web frontend](../../clients/web/README.md) integrates live capture, saved-video
 replay/uploads, and an independent memory workspace. It detects optional routes
-through `/openapi.json`; session title editing appears only when a connected
-backend advertises `PUT /session/{session_id}/title`. Existing memory-edit routes
+through `/openapi.json`. Session title editing appears only when a connected
+backend advertises both `GET` and `PATCH` on `/session/{session_id}/title`. Existing memory-edit routes
 also expose editability and title metadata to clients. The glasses client and
 offline research tree remain separate from these web workflows.
 
@@ -94,11 +92,11 @@ The default full response and stored task result remain unchanged.
 
 ## Configuration and verification
 
-See `.env.example` for model endpoints and tuning variables. The model name,
+See [`.env.example`](../.env.example) for model endpoints and tuning variables. The model name,
 API key, endpoint, and original image limits remain deployment choices; no
 machine-specific credentials or existing session data are included.
 
-From the repository root:
+Start at the repository root with the [backend environment](../../../deploy/SOURCE.md) activated.
 
 ```bash
 cd src/backend
@@ -112,7 +110,3 @@ controllers, API credentials, or live model services. The migration-specific
 tests cover the interaction between the upstream timestamp decoder and the
 new finite-second schema boundary, including long sessions and legacy cache
 timestamps.
-
-The original test helpers that globally replaced modules in `sys.modules`
-have been replaced with regular imports or isolated source loaders so that
-memory and HTTP tests can run in one process.

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](platform_v2_zh.md)
 
-The frontend queries `GET /v2/capabilities` to discover available Harnesses, models, devices, transports, and presets. The selected Harness determines how observations are ingested, how memory is processed, and how questions are answered. The model ID determines which inference service is actually called. The workspace renders capture, task, and memory controls based on the capabilities returned by the created session.
+For a first test, try the [sample in the browser](../../../docs/memory_workspace.md#playground) or the [API example](#minimal-request-flow). A Harness controls how a session processes inputs, stores memory and answers questions. Use `GET /v2/capabilities` to check the available Harnesses, models and transports.
 
 | Harness | Input & Answering | Storage & Boundaries |
 | --- | --- | --- |
@@ -16,13 +16,11 @@ Neither direct-API mode supports memory editing or proactive tasks, though the p
 
 ## Web Routes
 
-- `/#/home` introduces the project, research results, and four entry modules.
-- `/#/scenarios` pre-fills the shared `/#/playground`, allowing you to swap Harness, model, and input before creating a session. Model services are centrally managed by the backend. Sessions can be named on creation and renamed later inside the workspace or session list (with version checks). Session credentials and catalogs should be protected by a reverse proxy.
-- `/#/devices` provides Rokid client downloads, capture instructions, and device registration. Registering a configuration and pairing the physical glasses are separate steps. The top-right Settings drawer manages model, frame rate, and resolution; `/#/settings` redirects directly to it.
-- `/#/memory` displays active sessions and the historical catalog separately. Active sessions are fetched only when expanded; memory-capable sessions can be viewed, edited, and exported according to their capabilities. Persistence after stopping depends on each Harness's storage policy.
-- `/#/collect` is the EM²Mem live capture and QA page. `/memories/` displays the ready long-term memory catalog with session renaming, graphs, records, JSON/TXT import, and single-record JSON export. Editing and rollback additionally require administrator mode and an editable memory version. When only episodic memory is available, records are displayed first.
-- `/history-demo/` opens video-bound sessions for replay, QA, and memory editing. Answer TTS playback relies on an extra `/api/cabin-lab/tts` service. All three pages share language, light/dark theme, and font-size preferences.
-- Platform session lists and the long-term memory catalog come from separate sources. When using separate storage, platform sessions do not auto-sync into another service's long-term memory catalog. Direct-API sessions have no long-term memory or graphs.
+See the [workspace guide](../../../docs/memory_workspace.md) for page URLs, upload limits and editing. When deploying, check three boundaries.
+
+- Settings (`/#/settings`) adjust model and capture options. Device registration does not pair physical glasses.
+- Platform sessions and the long-term archive can use separate storage. A session from one service does not appear automatically in another service's archive.
+- Protect session credentials and catalogs at the reverse proxy. Spoken replay answers also require `/api/cabin-lab/tts`.
 
 ## Running Locally
 
@@ -30,7 +28,8 @@ Run commands from the repository root. Follow the [backend guide](../README.md) 
 
 ```bash
 cd src/backend
-python -m pip install -e ../../../StreamHarness
+# Optional for StreamHarness only
+# python -m pip install -e ../../../StreamHarness
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -42,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-- Set `OPENAI_BASE_URL` (including version path, e.g., `https://www.dmxapi.cn/v1`) and optional `OPENAI_API_KEY` before starting the backend. Gemini Live uses a separate `GEMINI_API_KEY` and optional `GEMINI_LIVE_URL` (full bidirectional WebSocket URL).
+- Set `OPENAI_BASE_URL` (including version path, e.g., `https://your-provider.example/v1`) and optional `OPENAI_API_KEY` before starting the backend. Gemini Live uses a separate `GEMINI_API_KEY` and optional `GEMINI_LIVE_URL` (full bidirectional WebSocket URL).
 - Only protected development APIs accept a per-session `api_key`. The web UI no longer exposes credential or endpoint inputs. Use only on trusted HTTPS backends. Keys are never stored in session snapshots or forwarded to separate workers. Overriding `base_url` on OpenAI-compatible requests requires supplying a key and exact matching against the server's comma-separated HTTPS allowlist `LIGHTMEM_API_ENDPOINTS`. Live always uses the server-configured endpoint.
 - Under the default storage layout, full EM²Mem processing additionally requires running `bash scripts/start_online_all_workers.sh` in `src/backend` with model, embedding, ASR, and worker settings configured per the backend guide. To verify immediate frame and text QA only, disable `EM2MEM_AUDIO_ASR_ENABLED` and `EM2MEM_FRAME_STREAM_ENQUEUE_REFINE`, and run `python -m harnesses.em2mem_online.workers.stream_worker` separately for chunking and finalization.
 - The default SQLite database lives at `runtime/platform_state.sqlite3` (override with `LIGHTMEM_PLATFORM_DB`). If you change `LIGHTMEM_MEDIA_ROOT`, point EM²Mem workers' `--sessions-root` to the same directory and `--project-root` to its parent; tasks live in the sibling `online_tasks` directory. Stopping a session releases its runtime instance. Deleting session indexes and events leaves raw EM²Mem files under the legacy retention policy.
@@ -57,7 +56,7 @@ Visitors access their own sessions via a same-site secure cookie: up to 3 active
 
 Public deployments configure `OPENAI_BASE_URL` and `OPENAI_API_KEY` on the backend and bear inference costs. Visitor text and frames are sent to the hosted model. Rate limits allow up to 12 questions/proactive checks and 330 observations per minute per browser (60 and 1,200 total per process). Configure provider-side spend caps as well.
 
-`LIGHTMEM_HOSTED_MODELS` is a comma-separated allowlist of model IDs. Public defaults are defined in `services/visitor_sessions.py`. Each Harness's `metadata.model_ids` is served by the backend and re-validated on session creation. Models must also satisfy protocol compatibility and server credential requirements.
+`LIGHTMEM_HOSTED_MODELS` is a comma-separated allowlist of model IDs. See [application defaults](../../../configs/app.yaml) and [model filtering](../playground_policy.py). Each Harness's `metadata.model_ids` is served by the backend and re-validated on session creation. Models must also satisfy protocol compatibility and server credential requirements.
 
 | Public Entry | Default Model | Other Optional Models |
 | --- | --- | --- |
@@ -71,12 +70,12 @@ Gemini Live is integrated via `harnesses/api_stream/gemini.py`. The server authe
 
 ## Minimal Request Flow
 
-The example below runs against a local instance with server credentials configured. Replace `direct_api` with `ego_memory` to send the same observation and question to EM²Mem. For offline testing, pass `{"harness_id":"em2mem_online","model_id":"mock-vlm"}` when creating the session.
+Run this in Bash against the local development API. The built-in mock model matches the word `keycard` and returns the sentence about the blue box. No model key is needed. The optional `direct_api` profile requires `LIGHTMEM_ENABLE_CHAT_API=1` and provider credentials.
 
 ```bash
 api=http://127.0.0.1:8000/v2
 sid=$(curl -fsS "$api/sessions" -H 'Content-Type: application/json' \
-  -d '{"profile_id":"direct_api"}' | python -c 'import json,sys; print(json.load(sys.stdin)["session"]["session_id"])')
+  -d '{"harness_id":"em2mem_online","model_id":"mock-vlm","transport_id":"http_frame_audio"}' | python -c 'import json,sys; print(json.load(sys.stdin)["session"]["session_id"])')
 curl -fsS "$api/sessions/$sid/text" -H 'Content-Type: application/json' \
   -d '{"sequence_id":1,"text":"The keycard is inside the blue box on the desk."}'
 curl -fsS "$api/sessions/$sid/query" -H 'Content-Type: application/json' \

@@ -13,17 +13,17 @@
 
 # 👓 场景指南：Rokid AI 眼镜
 
-**Rokid AI 眼镜**客户端将全天候、免提的第一视角记忆带到可穿戴硬件上。它通过标准 Android API（`CameraX`、`AudioRecord`、Jetpack Compose）直接在眼镜端采集第一视角画面与麦克风音频，经 HTTP 上传至 LightMem-Omni 后端，并将基于记忆的有据回答显示在眼镜 HUD 上。不方便说话时，也可以在网页端加入同一个实时会话，改用文字提问。
+眼镜采集第一视角画面和声音。你可以在眼镜上选择预设问题、用语音提问，也可以在网页端加入同一会话打字提问。
 
 <table align="center">
   <tr>
     <td align="center" width="50%">
       <img src="../../src/clients/glasses/rokid/assets/glass_1_01.png" width="250" alt="在 Rokid AI 眼镜上提问">
-      <br><b>Rokid AI 眼镜免提使用</b><br>支持语音提问或预设问题
+      <br><b>在眼镜上提问</b><br>支持语音提问或预设问题
     </td>
     <td align="center" width="50%">
       <img src="../../src/clients/glasses/rokid/assets/demo_slide7_cropped_for_emnlp_01.png" width="250" alt="基于真实场景记忆的回答">
-      <br><b>基于记忆的有据回答</b><br>时间戳 + 视觉证据
+      <br><b>查看回答依据</b><br>时间戳 + 视觉证据
     </td>
   </tr>
   <tr>
@@ -36,8 +36,7 @@
 
 ## 📦 安装与连接后端
 
-> [!NOTE]
-> 若要连接自托管后端，请先按主 README 的[快速开始](../../README_zh.md#quick-start)启动后端服务。
+体验官方演示可直接安装 APK。连接自己的服务器时，先[启动后端](../../README_zh.md#quick-start)，再按方式 2 编译。
 
 ### 方式 1 — 体验官方演示服务器（预编译 APK）
 
@@ -49,13 +48,13 @@ adb install -r app-release.apk
 ```
 
 > [!WARNING]
-> 发布的 `app-release.apk` 在编译时已写死指向我们的演示服务器（`https://lightmem-omni.zjukg.cn/api`），**运行时无法切换到自托管后端**。
+> 发布的 `app-release.apk` 固定连接官方演示服务器（`https://lightmem-omni.zjukg.cn/api`），**运行时无法切换到自托管后端**。
 
 ### 方式 2 — 连接自托管后端（从源码编译）
 
 需要安装与项目 Android Gradle Plugin 兼容的 JDK 及 Android SDK（或 Android Studio）。
 
-1. 修改 [`LightMemOmniConfig.kt`](../../src/clients/glasses/rokid/app/src/main/java/cn/zjukg/lightmem/glass/lightmem_omni/LightMemOmniConfig.kt) 中的 `API_BASE_URL`，将其改为你的自托管后端地址。
+1. 修改 [`LightMemOmniConfig.kt`](../../src/clients/glasses/rokid/app/src/main/java/cn/zjukg/lightmem/glass/lightmem_omni/LightMemOmniConfig.kt) 中的 `API_BASE_URL`，请使用眼镜能访问的 HTTPS 地址。通过[网页反向代理](../../src/clients/web/deploy/README.md#https-requirement)连接时填写 `https://你的域名/api`。先访问同一域名的 `/api/ping` 检查服务。
 2. 编译并安装 debug APK：
 
 ```bash
@@ -80,7 +79,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | 镜腿实体按键（运行中） | 开始录制语音问题；再次按下停止并提交。 |
 
 > [!TIP]
-> **网页协同模式：** 打开网页端（如 `http://localhost:8080/#/devices` 或 `/#/collect`），选择 **Rokid** 模式*（不要选 **Rokid RTMP**，该模式用于测试其他功能）*，即可加入眼镜端正在运行的同一实时会话并打字提问。
+> **网页协同模式**　先在眼镜上开始采集，再打开连接到同一后端的 `/#/collect`，选择 **Rokid Glass** 并启动，即可加入会话并打字提问。从 `/#/devices` 进入时，先点「采集与问答」。快速开始默认关闭语音识别，语音提问需另行[配置转写服务](../../deploy/DOCKER_zh.md#asr)。
 
 ## 🔗 相关文件与文档
 

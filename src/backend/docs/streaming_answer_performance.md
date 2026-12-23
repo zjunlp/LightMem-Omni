@@ -48,7 +48,7 @@
 
 ## 复测
 
-使用同一版评测脚本。每轮从一份带有 sessions 与 .cache 的原始构建目录复制两份，确保最初没有帧描述向量。对照进程的 PYTHONPATH 优先指向优化前的后端和 src，优化组指向本版。事先通过服务端环境注入凭据，沿用[构建参数](preload_performance.md)。在后端目录分别启动两个进程，SIDE 取 before 和 after，PAIR 每轮用新目录。脚本的配对参数实现与实测的外部同步包装一致。
+在 `src/backend` 运行。将 `VIDEO` 设为视频路径、`BUILT` 设为原始构建目录、`PAIR1` 和 `PAIR2` 设为两轮的独立目录。以下请求会调用模型并产生费用。每轮从一份带有 sessions 与 .cache 的原始构建目录复制两份，确保最初没有帧描述向量。对照进程的 PYTHONPATH 优先指向优化前的后端和 src，优化组指向本版。事先通过服务端环境注入凭据，沿用[构建参数](preload_performance.md)。每轮同时启动两个进程，分别设置 `SIDE=before` 和 `SIDE=after`。两个进程使用同一 `PAIR`，第一轮设为 `$PAIR1`，第二轮设为 `$PAIR2`。
 
 ```bash
 export CUDA_VISIBLE_DEVICES="" OPENAI_MODEL=gpt-4.1-mini
@@ -59,7 +59,11 @@ cp -a "$BUILT/sessions" "$BUILT/.cache" "$PAIR/$SIDE/"
 python scripts/benchmark_video.py "$VIDEO" "$PAIR/$SIDE" --stage qa \
   --questions-json docs/benchmarks/ipi_questions.json --stream-answers --warm-index \
   --pair-dir "$PAIR" --side "$SIDE"
+```
 
+两轮均结束后，运行一次汇总命令。
+
+```bash
 python -m scripts.compare_streaming_answers "$VIDEO" docs/benchmarks/ipi_questions.json \
   --before "$PAIR1/before" "$PAIR2/before" --after "$PAIR1/after" "$PAIR2/after"
 ```

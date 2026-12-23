@@ -13,23 +13,32 @@
   <a href="deploy/README.md">Deployment Notes</a>
 </p>
 
-A Vite + React web workspace for the [LightMem-Omni](../../../README.md) memory system. Capture from your browser camera and microphone, replay saved videos, ask questions about past events, and inspect timestamped memories and visual evidence.
+This React app uses Vite. To try the UI without model credentials, follow the [Playground walkthrough](../../../docs/memory_workspace.md#playground).
 
-## ✨ Features
+## 🚀 Quick Start
 
-- **Browser A/V capture** — start and stop a live session using the camera and microphone, on desktop or in a phone browser, and stream frames and audio chunks to the backend.
-- **Live session view** — watch the current session, its pipeline state, and stream status as memory is built.
-- **Ask panel** — submit typed questions and render memory-grounded answers, including token-by-token streaming replies.
-- **Evidence strip** — open the frames, transcripts, and timestamps that support each answer.
-- **Memory browser and editor** — review sessions and catalogs, rename sessions when supported by the backend, edit 30-second memory entries, and roll back changes.
-- **Memory import and export** — import JSON/TXT into a new session and download individual memory records as JSON from the Records tab.
-- **Memory graph** — step through or play the event timeline, inspect the entities in each scene and select semantic links to locate supporting events. Expand either graph, zoom in, or filter by time, relation, confidence and support.
-- **Independent memory workspace** — open `/memories/` directly, or use `?memory_session=<session-id>` to locate one session and return to its video.
-- **Saved-video Q&A** — `/history-demo/` preserves playback position, conversation history, task receipts and edit drafts.
-- **Video uploads** — upload a video up to 95 MiB, wait for full offline memory/index construction, then replay and ask. Refreshing resumes status checks for the original upload.
-- **Shared appearance** — Chinese/English, light/dark themes and font-size preferences across pages.
-- **Editing gate** — viewers can browse and ask; editing controls require administrator mode in the current browser tab.
-- **Multiple input modes** — browser capture, Rokid glasses sessions, and demo uploads share one UI.
+> [!IMPORTANT]
+> This app needs a reachable LightMem-Omni [backend](../../backend/README.md). On its own it can capture video, but it cannot build memory or answer questions. Try the [hosted demo](https://lightmem-omni.zjukg.cn/) or follow the [local quick start](../../../README.md#quick-start).
+
+**Requirements:** Node.js 20+ and npm. The backend needs FFmpeg for video ingestion.
+
+```bash
+cd src/clients/web
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints (default <http://localhost:5173>).
+
+The development server proxies `/api` to `http://127.0.0.1:8000` by default. To select another local backend, run `LIGHTMEM_BACKEND_URL=http://127.0.0.1:8001 npm run dev`. This value configures the development proxy only; production uses Nginx or the Docker proxy.
+
+To bypass the proxy and call the backend directly, create `src/clients/web/.env.local` with the following setting.
+
+```bash
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+The backend must allow your dev origin — `EM2MEM_CORS_ORIGINS` in the backend `.env` defaults to `http://localhost:5173,http://127.0.0.1:5173`.
 
 ## 🧭 Workspace Pages
 
@@ -38,6 +47,9 @@ A Vite + React web workspace for the [LightMem-Omni](../../../README.md) memory 
 | `/` | Project home with Playground, Memory Studio, Scenarios and Devices. |
 | `/#/playground` | Ask immediately. Choose a Harness and input, or change the backbone, frame rate and resolution in Settings. |
 | `/#/playground?source=cockpit` | Try simulated vehicle events and synchronize one to three videos. Asking sends one frame per active view to the hosted model. |
+| `/#/memory` | Active Playground sessions and archived memories. |
+| `/#/devices` | Device setup and capture instructions. |
+| `/#/scenarios` | Recorded examples and cockpit simulation. |
 | `/#/collect` | Live EM²Mem capture, questions and evidence. |
 | `/history-demo/` | Saved-video replay, new video uploads, question history, and session memory editing. |
 | `/memories/` | Independent session catalog, memory records and graphs, editing, rollback, and import/export. |
@@ -48,6 +60,8 @@ session's memory view with `?memory_session=<session-id>`, and the memory view
 provides a route back to that session's video.
 
 ### Saved-video replay and upload
+
+See the [replay module](src/features/video_replay/README.md) for controller tests and browser checks.
 
 1. Open `/history-demo/` and select a session, or choose **Upload video** and a
    supported video file up to 95 MiB.
@@ -97,31 +111,6 @@ server editability, version, and idempotency checks still apply.
 See the [backend import/export contract](../../backend/docs/memory_import_export.md)
 for accepted JSON formats, readiness, and failure states.
 
-## 🚀 Quick Start
-
-> [!IMPORTANT]
-> This app needs a reachable LightMem-Omni [backend](../../backend/README.md). On its own it can capture video, but it cannot build memory or answer questions. Want to skip setup? Use the [live demo](https://lightmem-omni.zjukg.cn/) instead.
-
-**Requirements:** Node.js 20+ and npm. The backend needs FFmpeg for video ingestion.
-
-```bash
-cd src/clients/web
-npm ci
-npm run dev
-```
-
-Open the URL Vite prints (default <http://localhost:5173>).
-
-The development server proxies `/api` to `http://127.0.0.1:8000` by default. To select another local backend, run `LIGHTMEM_BACKEND_URL=http://127.0.0.1:8001 npm run dev`. This value configures the development proxy only; production uses Nginx or the Docker proxy.
-
-To point the app at a local backend, create `web/.env.local`:
-
-```bash
-VITE_API_BASE_URL=http://127.0.0.1:8000
-```
-
-The backend must allow your dev origin — `EM2MEM_CORS_ORIGINS` in the backend `.env` defaults to `http://localhost:5173,http://127.0.0.1:5173`.
-
 ## ⚙️ Configuration
 
 | Variable | Default | Purpose |
@@ -137,7 +126,7 @@ The backend must allow your dev origin — `EM2MEM_CORS_ORIGINS` in the backend 
 | Command | What it does |
 | :--- | :--- |
 | `npm run dev` | Start the Vite dev server on `0.0.0.0`. |
-| `npm run build` | Produce a production bundle in `web/dist/`. |
+| `npm run build` | Produce a production bundle in `src/clients/web/dist/`. |
 | `npm run preview` | Serve the production build locally. |
 | `npm test` | Run the Vitest suite. |
 | `npm run test:history` | Run saved-video controller, editing, localization and upload unit tests. |
@@ -171,10 +160,13 @@ src/clients/
     deploy/            # Nginx configuration and deployment guide
 ```
 
+<a id="backend-apis"></a>
+
 ## 🔌 Backend APIs Used
 
 | Group | Endpoints |
 | :--- | :--- |
+| **Playground** | [v2 capabilities, sessions and observations](../../backend/docs/platform_v2.md#minimal-request-flow) |
 | **Sessions** | `POST /stream/start`, `POST /rokid/stream/start`, `GET /stream/{session_id}/status`, `GET /rokid/stream/active` |
 | **Capture** | `POST /stream/{session_id}/frame`, `POST /stream/{session_id}/audio_chunk`, `POST /rokid/{session_id}/frame`, `POST /rokid/{session_id}/audio_chunk` |
 | **Live ingest** | `POST /stream/{session_id}/live/ingest/start`, `POST /stream/{session_id}/live/ingest/stop` |
@@ -195,13 +187,13 @@ APIs. The frontend detects optional capabilities through `/openapi.json` so it
 can also connect to older backends. Session renaming remains available only when
 the connected backend advertises its route.
 
-The full contract is documented in [`../../backend/docs/online_stream_api_contract.md`](../../backend/docs/online_stream_api_contract.md).
+See the [capture API contract](../../backend/docs/online_stream_api_contract.md) for frame and audio formats.
 
 ## 🩺 Troubleshooting
 
-- **Camera or microphone is blocked.** Browsers only allow `getUserMedia` on `localhost` or over HTTPS. Use `http://localhost:5173` locally, or serve the build over HTTPS. A phone has no `localhost` exemption, so testing the mobile-browser path needs HTTPS.
+- **Camera or microphone is blocked.** Browsers only allow `getUserMedia` on `localhost` or over HTTPS. Use `http://localhost:5173` locally, or serve the build over HTTPS. For a phone accessing a server on another device, use [HTTPS](deploy/README.md#https-requirement).
 - **Requests fail with a CORS error.** Add the frontend origin to `EM2MEM_CORS_ORIGINS` in the backend `.env` and restart the API.
-- **The UI loads but answers never arrive.** Confirm a query worker is running (`scripts/start_online_query_worker.sh`) and that the session status endpoint returns an active session.
+- **The UI loads but answers never arrive.** Confirm a query worker is running (`src/backend/scripts/start_online_query_worker.sh`) and that the session status endpoint returns an active session.
 - **`/api` requests hit the wrong host.** `VITE_API_BASE_URL` is baked in at build time — rebuild after changing it.
 
 ## 🚢 Deployment
@@ -213,7 +205,7 @@ cd src/clients/web
 npm run build
 ```
 
-Serve `web/dist/` with a reverse proxy that forwards `/api` to the backend, and terminate TLS so camera and microphone access keep working. See [`deploy/README.md`](deploy/README.md) and [`deploy/nginx-online-web.conf.example`](deploy/nginx-online-web.conf.example).
+Serve `src/clients/web/dist/` with a reverse proxy that forwards `/api` to the backend, and terminate TLS so camera and microphone access keep working. See [`deploy/README.md`](deploy/README.md) and [`deploy/nginx-online-web.conf.example`](deploy/nginx-online-web.conf.example).
 
 > [!TIP]
-> The Docker stack at the repository root builds and serves this frontend on port 8080 alongside the backend — the fastest route to a working deployment. See [`deploy/DOCKER.md`](../../deploy/DOCKER.md).
+> The Docker stack at the repository root builds and serves this frontend on port 8080 alongside the backend — the fastest route to a working deployment. See [`deploy/DOCKER.md`](../../../deploy/DOCKER.md).

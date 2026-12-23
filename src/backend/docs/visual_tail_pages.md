@@ -73,7 +73,7 @@
 
 ## 使用与复现
 
-请在 src/backend 运行，使用已经配置的托管 API 环境。完整回放的环境设置见[流式基准](realtime_deltas.md#复测)。SESSION 指向保留了原始帧的基线 sessions/video，OLD_BACKEND 指向可信的旧代码 src/backend。配对工具会加载旧代码。省略 --model 与 --ends 即可在离线环境中只测输入。分块写入对照不调用模型。
+请在 src/backend 运行，使用已经配置的托管 API 环境。完整回放的环境设置见[流式基准](realtime_deltas.md#复测)。将 `VIDEO` 设为输入视频路径，`OUTPUT` 和 `PAIR_OUTPUT` 分别设为新的回放与比对输出目录。`SESSION` 指向保留了原始帧的基线 `sessions/video`，`OLD_BACKEND` 指向可信的旧版 `src/backend`。配对工具会加载旧代码。省略 --model 与 --ends 即可在离线环境中只测输入。分块写入对照不调用模型。
 
 ```bash
 export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1

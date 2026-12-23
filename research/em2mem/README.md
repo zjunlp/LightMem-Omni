@@ -172,10 +172,10 @@ The efficiency comparison below uses the strongest baseline reproduced under the
 - An OpenAI-compatible LLM endpoint for captioning, graph construction, and answer generation
 - `ffmpeg`/video decoding support for the selected dataset
 
-The research environment is separate from the LightMem-Omni backend environment. Run all commands from this directory:
+The research environment is separate from the LightMem-Omni backend environment. From the repository root, change into the research directory and stay there for the following steps.
 
 ```bash
-cd LightMem-Omni/research/em2mem
+cd research/em2mem
 ```
 
 Set the LLM credentials before running the pipeline:
@@ -192,13 +192,7 @@ Run the setup script for EgoLife:
 bash script/1_setup.sh
 ```
 
-This creates the local `uv` environment and downloads the dataset into `data/EgoLife/`. For Video-MME, use the dedicated setup script:
-
-```bash
-bash script/videomme/1_setup.sh
-```
-
-> Dataset files, model weights, generated metadata, and logs are intentionally not included in this repository. The setup scripts download them into Git-ignored directories.
+The script creates a `uv` environment and downloads EgoLife to `data/EgoLife/`. For Video-MME only, skip the EgoLife setup and follow the [Video-MME steps](#video-mme). Datasets, weights and generated outputs are excluded from Git.
 
 ## Reproduce the pipeline
 

@@ -424,6 +424,7 @@ async def test_mcp_full_cross_task_loop_and_security():
         assert meta["frames"][0]["width"] == 640
         assert len(blocks) == 2
         assert blocks[1].type == "image"
+        assert blocks[1].model_dump(by_alias=True)["mimeType"] == "image/jpeg"
         decoded_img = Image.open(io.BytesIO(base64.b64decode(blocks[1].data)))
         assert decoded_img.size[0] == 640
 

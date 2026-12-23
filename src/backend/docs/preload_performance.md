@@ -67,12 +67,15 @@
 
 ## 复现
 
-在仓库根目录使用具备后端依赖和 FFmpeg 的环境，提前通过安全方式注入 OPENAI_API_KEY。运行会向 DMXAPI 发送音频、图片和文本并产生费用。排除区间仅适用于这条视频。脚本默认不会上传结果。
+仓库不含 `IPI_Demo.mp4`。下方路径假设 `IPI` 与本仓库同级，使用其他位置时请改为实际路径。 原测试使用 DMXAPI。请自行设置配套的 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，更换服务商可能影响结果。
+
+在仓库根目录使用具备后端依赖和 FFmpeg 的环境，提前通过安全方式注入 OPENAI_API_KEY。运行会向所选服务商 发送音频、图片和文本并产生费用。排除区间仅适用于这条视频。脚本默认不会上传结果。
 
 ```bash
 export PYTHONPATH="$PWD/src/backend:$PWD/src/backend/src:$PWD/src/backend/src/HippoRAG/src"
 export CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export OPENAI_BASE_URL=https://www.dmxapi.cn/v1 OPENAI_MODEL=gpt-4.1-mini
+export OPENAI_MODEL=gpt-4.1-mini
+: "${OPENAI_BASE_URL:?Set the provider URL first}" "${OPENAI_API_KEY:?Set the matching API key first}"
 export EM2MEM_TEXT_EMBED_MODEL=text-embedding-3-small EM2MEM_TEXT_EMBED_BACKEND=openai
 export EM2MEM_FRAME_STREAM_MAX_EVENT_SECONDS=10 EM2MEM_FRAME_STREAM_MIN_EVENT_SECONDS=3
 export EM2MEM_MST_REFINE_MAX_IMAGES=5 EM2MEM_MST_REFINE_TIMEOUT=35 EM2MEM_BENCH_ASR_TIMEOUT=15
@@ -91,4 +94,4 @@ EM2MEM_COMPARE_EVENTS=0 python src/backend/scripts/benchmark_video.py "$v" "$wor
 python src/backend/scripts/compare_video_runs.py "$work/live" "$work/cold" "$q" > "$work/results.json"
 ```
 
-示例按顺序执行，便于控制并发。在线 Runtime 在托管 OpenAI 兼容文本向量模式下默认启用预热，使用 EM2MEM_STREAM_PRELOAD=0 可关闭。使用 EM2MEM_COMPARE_EVENTS=0 独立关闭候选筛选。评测脚本通过 --prewarm 显式启用预热。此次未重启或修改线上服务。
+示例按顺序执行，便于控制并发。在线 Runtime 在托管 OpenAI 兼容文本向量模式下默认启用预热，使用 EM2MEM_STREAM_PRELOAD=0 可关闭。使用 EM2MEM_COMPARE_EVENTS=0 独立关闭候选筛选。评测脚本通过 --prewarm 显式启用预热。

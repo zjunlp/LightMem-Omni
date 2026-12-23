@@ -38,7 +38,7 @@ Before the [numbered visual delta format](realtime_deltas.md) was introduced, th
 
 ## Reproduction
 
-Run from the backend root with the existing backend environment. Supply the retained IPI frame directory with the original half-second filename convention. The first two commands are CPU-only. The third sends the selected IPI images to the configured provider and incurs API costs. Configure OPENAI_API_KEY and OPENAI_BASE_URL outside the repository.
+Run in `src/backend` with the backend environment activated. Set `IPI_FRAMES` to your own retained IPI frame directory with the original half-second filename convention. The frames are not bundled. The first two commands are CPU-only. The third sends the selected IPI images to the configured provider and incurs API costs. Configure OPENAI_API_KEY and OPENAI_BASE_URL outside the repository.
 
 ```bash
 export CUDA_VISIBLE_DEVICES='' PYTHONPATH="$PWD:$PWD/src"

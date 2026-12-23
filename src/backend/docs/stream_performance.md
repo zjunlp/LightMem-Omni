@@ -79,12 +79,15 @@ HTTP 与上层阶段存在包含关系。两类同步 HTTP 合计 101.51 秒，�
 
 ## 复现
 
-在仓库根目录使用已安装后端依赖、OpenCV 和 FFmpeg 的环境。用安全方式向进程注入 OPENAI_API_KEY。下列命令会向 DMXAPI 发送采样图像、音频和文本并产生费用。示例中的跳过区间只对应本片。替换视频时请移除它们并更换问题。
+仓库不含 `IPI_Demo.mp4`。下方路径假设 `IPI` 与本仓库同级，使用其他位置时请改为实际路径。 原测试使用 DMXAPI。请自行设置配套的 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，更换服务商可能影响结果。
+
+在仓库根目录使用已安装后端依赖、OpenCV 和 FFmpeg 的环境。用安全方式向进程注入 OPENAI_API_KEY。下列命令会向所选服务商 发送采样图像、音频和文本并产生费用。示例中的跳过区间只对应本片。替换视频时请移除它们并更换问题。
 
 ```bash
 export PYTHONPATH="$PWD/src/backend:$PWD/src/backend/src"
 export CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export OPENAI_BASE_URL=https://www.dmxapi.cn/v1 OPENAI_MODEL=gpt-4.1-mini
+export OPENAI_MODEL=gpt-4.1-mini
+: "${OPENAI_BASE_URL:?Set the provider URL first}" "${OPENAI_API_KEY:?Set the matching API key first}"
 export EM2MEM_TEXT_EMBED_MODEL=text-embedding-3-small EM2MEM_TEXT_EMBED_BACKEND=openai
 export EM2MEM_FRAME_STREAM_MAX_EVENT_SECONDS=10 EM2MEM_FRAME_STREAM_MIN_EVENT_SECONDS=3
 export EM2MEM_MST_REFINE_MAX_IMAGES=5 EM2MEM_MST_REFINE_TIMEOUT=35 EM2MEM_BENCH_ASR_TIMEOUT=15
@@ -100,4 +103,4 @@ python src/backend/scripts/benchmark_video.py "$video" "$run" --stage qa \
 
 每轮构建使用新目录，正常播放改为 `--speed 1`。同目录再次执行问答会覆盖 answers.jsonl，并可能复用向量。原始日志在输出目录内，分享前检查内容。数据文件中 before 是首次八题，near 和 localized 为选帧和文字收窄试验，final 和 optimized 是中间版本，prof 含澄清后的厨房门问题。direct 和 verified 为直接看图的两轮，后者包含按采集时间筛选重复帧的优化。
 
-持续运行的任务工作进程可通过 `EM2MEM_BUILD_PROFILE=realtime` 启用结构化复用，`EM2MEM_REFINE_MAX_CONCURRENCY` 调整精炼并发，`EM2MEM_ALIGN_EPISODE_WINDOWS=1` 对齐窗口并保留短尾。脚本使用进程内消费者并关闭重复入队。工作进程的排队和调度需在实际部署中另测。此次未修改线上配置。
+持续运行的任务工作进程可通过 `EM2MEM_BUILD_PROFILE=realtime` 启用结构化复用，`EM2MEM_REFINE_MAX_CONCURRENCY` 调整精炼并发，`EM2MEM_ALIGN_EPISODE_WINDOWS=1` 对齐窗口并保留短尾。脚本使用进程内消费者并关闭重复入队。工作进程的排队和调度需在实际部署中另测。

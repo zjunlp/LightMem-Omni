@@ -2,9 +2,7 @@
 
 ## Purpose
 
-This patch adds evaluation-oriented logging for the EMNLP demo paper without changing the worker queue architecture.
-It records future query traces in normal frontend, glasses, streaming, async, sync, and `scripts/ask_session_wait.py`
-flows, then adds an offline script that exports a session-level `eval.json`.
+The backend records query traces for synchronous, asynchronous and streaming requests. Use [the exporter](scripts/build_session_eval.py) to collect a session's answers, evidence and timing data in `eval.json`.
 
 ## Files Changed
 
@@ -16,7 +14,7 @@ flows, then adds an offline script that exports a session-level `eval.json`.
   - Adds eval metadata to final selected evidence: `eval_rank`, `eval_score`, `eval_score_source`, `eval_evidence_type`.
   - Stores LLM API timing under `result.eval_trace.llm_api`.
 
-- `api/em2mem/__init__.py`
+- `api/em2mem/questions.py`
   - Makes synchronous `/ask` also write a complete query task JSON to `runtime/online_tasks/query_done` or `runtime/online_tasks/query_failed`.
   - Adds that generated task id to `qa_history.jsonl`.
 
@@ -28,21 +26,13 @@ flows, then adds an offline script that exports a session-level `eval.json`.
   - New offline exporter.
   - Writes `runtime/online_sessions/{session_id}/eval.json` by default.
 
-## How To Apply
-
-From `/zjunlp/chenyijun/lightmem_ego-online-server-release`, review and apply:
-
-```bash
-git apply /path/to/eval_recording_changes.clean.diff
-```
-
-If the server working tree has local edits, review conflicts manually before applying.
-
 ## Verification
+
+Run in `src/backend` with the backend environment active. Set `SESSION_ID` to an existing session with completed questions.
 
 ```bash
 python -m py_compile api/em2mem/__init__.py harnesses/em2mem_online/query/query_engine.py src/em2mem/llm/openai_gpt.py scripts/ask_session_wait.py scripts/build_session_eval.py
-python scripts/build_session_eval.py --session-id <SESSION_ID> --pretty
+python scripts/build_session_eval.py --session-id "$SESSION_ID" --pretty
 ```
 
 Then inspect:

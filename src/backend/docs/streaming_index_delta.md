@@ -57,7 +57,7 @@
 - 规范化过的事实只在来源撤回、编辑或合并时更新支持信息。旧数据缺少来源记录时从历史文档恢复。该轮仍会遍历已有事实并原子写出完整 JSON。后续的[分块写入与视觉事件延迟测试](visual_tail_pages.md)记录了本项的进一步优化。
 - 单个托管向量客户端共享并发上限，默认 3，支持通过 `EM2MEM_EMBED_INFLIGHT` 设置 1 至 8。text-embedding-3 系列按最多 32 条分片以控制响应体大小。明确不支持编码格式时回退到浮点数组。分片可能增加请求次数，请留意服务商的每分钟请求配额。
 - 流式构建器把等待语音和按序提交从视觉工作线程中移出。视频评测客户端复用语音连接。按序提交仍须等待未完成的早期事件。
-- 复现整片可沿用[上一轮命令](realtime_deltas.md#复测)，每轮使用全新的输出目录。离线合并回放在 `src/backend` 使用同一 Python 环境运行以下命令，无需 API。
+- 复现整片可沿用[上一轮命令](realtime_deltas.md#复测)，每轮使用全新的输出目录。离线合并回放无需 API。在 `src/backend` 沿用上一轮的 `work` 变量，或把命令中的目录替换为已有的会话目录。
 
 ```bash
 python scripts/benchmark_semantic_merge.py "$work/live/sessions/video" --model gpt-4.1-mini --runs 8

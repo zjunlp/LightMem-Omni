@@ -2,7 +2,7 @@
 
 [English](platform_v2.md) · **简体中文**
 
-前端从 `GET /v2/capabilities` 获取可用的 Harness、模型、设备、传输和预设。选择 Harness 决定接收观察、处理记忆和回答问题的方式。模型 ID 决定实际访问的推理服务。工作台按已创建会话返回的能力显示采集、任务及记忆控件。
+首次使用可以先试[网页样例](../../../docs/memory_workspace_zh.md#playground)或[最小请求](#最小请求)。Harness 决定会话如何处理输入、保存记忆和回答问题。用 `GET /v2/capabilities` 查看当前实例支持的 Harness、模型和传输方式。
 
 | Harness | 输入与回答 | 存储及边界 |
 | --- | --- | --- |
@@ -16,13 +16,11 @@
 
 ## 网页入口
 
-- `/#/home` 介绍项目、研究成果和四个功能入口。
-- `/#/scenarios` 用预设填充同一个 `/#/playground`，允许在创建前更换 Harness、模型和输入。模型服务由后端统一提供。创建会话可填写名称，进入工作台后或从「查看会话列表」可以改名，名称更新使用版本检查。新会话凭据和会话目录应由反向代理保护。
-- `/#/devices` 提供 Rokid 客户端、采集指引和设备登记。登记配置与眼镜实际配对是两个步骤。右上角配置抽屉管理模型、帧率和分辨率。`/#/settings` 兼容链接会直接打开抽屉。
-- `/#/memory` 将运行中会话与历史目录分别呈现。点击展开后才读取运行中的会话，可查看支持记忆的会话，按能力编辑和导出当前可见记录。停止后的记录仍由对应 Harness 的存储策略决定。
-- `/#/collect` 为 EM²Mem 的采集和问答页。`/memories/` 展示已就绪的长期记忆目录，支持会话命名、图谱、记录、JSON 或 TXT 导入及单条记录 JSON 导出。编辑和回滚还需要管理员模式与可编辑的记忆版本。只有情景记忆时优先展示记录。
-- `/history-demo/` 使用已绑定视频的会话，可回放、问答和编辑记忆。回答朗读依赖额外的 `/api/cabin-lab/tts` 服务。三页共用语言、明暗主题和字号偏好。
-- 平台会话列表与长期记忆目录来源不同。使用独立存储时，平台会话不会自动同步到另一个服务的长期记忆目录。直连 API 会话没有长期记忆或图谱。
+页面地址、上传限制和编辑步骤见[记忆工作台](../../../docs/memory_workspace_zh.md)。部署时还要注意以下几点。
+
+- `/#/settings` 打开模型和采样配置。登记设备后仍需单独连接眼镜。
+- 平台会话与长期记忆目录可以使用不同的存储。分开部署时，会话不会自动同步到另一服务的归档。
+- 在反向代理上保护会话凭据和目录。视频回放页朗读回答还需要 `/api/cabin-lab/tts` 服务。
 
 ## 本地运行
 
@@ -30,7 +28,8 @@
 
 ```bash
 cd src/backend
-python -m pip install -e ../../../StreamHarness
+# 仅使用 StreamHarness 时取消下一行注释
+# python -m pip install -e ../../../StreamHarness
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -42,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-- 在服务启动前设置 `OPENAI_BASE_URL`（含版本路径，例如 `https://www.dmxapi.cn/v1`）及可选的 `OPENAI_API_KEY`。Gemini Live 使用独立的 `GEMINI_API_KEY` 和可选的 `GEMINI_LIVE_URL`，后者为完整的双向 WebSocket 地址。两套密钥分开使用。
+- 在服务启动前设置 `OPENAI_BASE_URL`（含版本路径，例如 `https://your-provider.example/v1`）及可选的 `OPENAI_API_KEY`。Gemini Live 使用独立的 `GEMINI_API_KEY` 和可选的 `GEMINI_LIVE_URL`，后者为完整的双向 WebSocket 地址。两套密钥分开使用。
 - 仅受保护的开发接口支持会话级 `api_key`。网页不再提供凭据或地址输入。仅在可信 HTTPS 后端使用。密钥不进入会话快照，不下发给独立 Worker。OpenAI 兼容请求如需覆盖 `base_url`，须自带密钥，且目标须完整匹配服务端 `LIGHTMEM_API_ENDPOINTS` 的逗号分隔 HTTPS 列表。Live 仅用服务端指定的端点。
 - 在默认存储路径下，完整 EM²Mem 处理另需在 `src/backend` 运行 `bash scripts/start_online_all_workers.sh`，按后端说明配置独立的模型、向量、ASR 和 Worker 环境。仅验证即时帧和文字问答时，可禁用 `EM2MEM_AUDIO_ASR_ENABLED` 和 `EM2MEM_FRAME_STREAM_ENQUEUE_REFINE`，并单独启动 `python -m harnesses.em2mem_online.workers.stream_worker` 处理分块和收尾。
 - 默认 SQLite 位于 `runtime/platform_state.sqlite3`，可用 `LIGHTMEM_PLATFORM_DB` 覆盖。修改 `LIGHTMEM_MEDIA_ROOT` 后，EM²Mem Worker 的 `--sessions-root` 须指向同一目录，`--project-root` 指向其父目录，任务位于同级 `online_tasks`。停止会话会释放运行实例。删除会话索引和事件后，原始 EM²Mem 文件仍按旧系统的保留策略管理。
@@ -57,7 +56,7 @@ npm run dev
 
 公开服务在后端配置 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，由部署方承担推理费用。访客的文字和画面会发送给托管模型。单个浏览器每分钟最多 12 次提问或主动检查、330 次观测，单进程合计上限分别为 60 和 1200。部署时另在供应商处配置预算。
 
-`LIGHTMEM_HOSTED_MODELS` 以逗号分隔允许的模型 ID。公开部署的默认范围由 `services/visitor_sessions.py` 定义。每个 Harness 的 `metadata.model_ids` 由后端下发，访客创建会话时再次校验。模型还需满足协议兼容性和服务端凭据要求。
+`LIGHTMEM_HOSTED_MODELS` 以逗号分隔允许的模型 ID。默认列表见[应用配置](../../../configs/app.yaml)，筛选规则见[模型策略](../playground_policy.py)。每个 Harness 的 `metadata.model_ids` 由后端下发，访客创建会话时再次校验。模型还需满足协议兼容性和服务端凭据要求。
 
 | 公开入口 | 默认模型 | 其他可选模型 |
 | --- | --- | --- |
@@ -71,16 +70,16 @@ Gemini Live 由 `harnesses/api_stream/gemini.py` 接入。服务端通过 `GEMIN
 
 ## 最小请求
 
-以下示例在配置了服务端密钥的本地实例上运行。将 `direct_api` 改为 `ego_memory` 即可向 EM²Mem 发相同的观察和问题。离线测试可将创建请求改成 `{"harness_id":"em2mem_online","model_id":"mock-vlm"}`。
+本地开发 API 启动后，在 Bash 中执行下方命令。内置模拟模型会按「蓝盒子」匹配并返回刚写入的门卡位置，无需模型密钥。若改用 `direct_api`，需先设置 `LIGHTMEM_ENABLE_CHAT_API=1` 并配置服务商凭据。
 
 ```bash
 api=http://127.0.0.1:8000/v2
 sid=$(curl -fsS "$api/sessions" -H 'Content-Type: application/json' \
-  -d '{"profile_id":"direct_api"}' | python -c 'import json,sys; print(json.load(sys.stdin)["session"]["session_id"])')
+  -d '{"harness_id":"em2mem_online","model_id":"mock-vlm","transport_id":"http_frame_audio"}' | python -c 'import json,sys; print(json.load(sys.stdin)["session"]["session_id"])')
 curl -fsS "$api/sessions/$sid/text" -H 'Content-Type: application/json' \
   -d '{"sequence_id":1,"text":"门卡在桌上的蓝盒子里。"}'
 curl -fsS "$api/sessions/$sid/query" -H 'Content-Type: application/json' \
-  -d '{"question":"门卡在哪里？","include_evidence":true}'
+  -d '{"question":"蓝盒子","include_evidence":true}'
 curl -fsS -X POST "$api/sessions/$sid/stop"
 ```
 

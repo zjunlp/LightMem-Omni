@@ -33,7 +33,7 @@
 <summary><b>📑 目录</b></summary>
 <ul>
   <li><a href="#architecture">🏗️ 工作原理与核心创新</a></li>
-  <li><a href="#platform">🧩 重构后的可插拔平台架构</a></li>
+  <li><a href="#platform">🧩 平台架构</a></li>
   <li><a href="#results">📊 实验结果</a></li>
   <li><a href="#comparison">🆚 对比其他系统</a></li>
   <li><a href="#reproduction">🔁 离线基准复现</a></li>
@@ -63,40 +63,37 @@ Browser (web) ────┘                 current  short   long
 | **`M_st`** 短期记忆 | 近期微事件、动作与对话 | "她刚才跟我说了什么？" |
 | **`M_lt`** 长期记忆 | 整合后的情景、习惯、偏好与语义事实 | "我周五通常做什么？" |
 
-后端将每段会话切分为短事件锚点，并按锚点存储多模态证据。长期记忆层（`M_lt`）由 **EM²Mem**（EMNLP 2026 Findings，[arXiv:2609.00551](https://arxiv.org/abs/2609.00551)）构建：以事件为检索单元，通过情景图谱与语义图谱将整段会话关联起来。查询时，系统直接检索对齐好的事件级证据——画面描述、转写文本、关键帧、时间戳——而无需在推理阶段重新对齐零散片段。
+**EM²Mem** 以事件为单位构建长期记忆。每个 30 秒单元保存画面描述、转写、关键帧和时间戳。情景图谱和语义图谱把事件关联起来，提问时可直接查到对应证据。
 
 <div align="center">
   <img src="../figs/em2mem_architecture.png" width="100%" alt="EM²Mem 架构：以事件为中心的多模态记忆模式、事件关联图谱构建与轻量检索">
 </div>
 
-*一张图看懂 EM²Mem。视频被切分为 30 秒事件锚点，每个锚点成为一个保存密集描述、转写、关键帧与元数据的记忆单元。情景图谱与语义图谱将这些单元连接起来，检索阶段直接从中读取有据证据，避免查询时重新对齐原始碎片。*
-
 ---
 
 <div id="platform"></div>
 
-## 🧩 重构后的可插拔平台架构
+## 🧩 平台架构
 
-架构重构将 LightMem-Omni 从单一流水线记忆应用升级为模块化、可插拔的多模态智能体研究平台：
+对比两种方法时，在 Playground 中选用同一段录像，分别创建会话。如果两种方法都支持，保持模型和采样参数一致。
 
 ```text
 Clients (Rokid Glasses / Web / Video / CUA MCP)
     ─► Unified Protocols & Ingress   (src/protocols/, ingress/)
     ─► Session Services & Registries (services/, registries/, configs/)
-    ─► Pluggable Agent Harness       (em2mem_online | api_stream | 外部 entry-point 插件)
+    ─► Pluggable Agent Harness       (em2mem_online | streamharness | api_stream | 外部 entry-point 插件)
     ─► Model Backbones               (OpenAI 兼容 VLM / 本地 vLLM / Gemini Live)
     ─► Unified Events & Memory Workspace
 ```
 
-- **无需重造应用即可复现与接入其他论文：** 实现 Python `Harness` 契约（[`src/backend/contracts/harness.py`](../src/backend/contracts/harness.py)），或在外部包中通过 `[project.entry-points."lightmem_omni.harnesses"]` 注册入口，即可直接复用眼镜/摄像头实时采集、视频回放、统一观测接入、SSE/WebSocket 流式推送与记忆 UI。
-- **Playground 同源公平对比：** 在同一段视频或实时画面上独立切换 **Agent Harness**、**Input Source** 与 **Model**，界面控件与能力标签通过 `GET /v2/capabilities` 动态适配。
-- **配置驱动的模型与 Profile 注册：** 新增 OpenAI 兼容 VLM、本地 vLLM 服务或原生流式模型时，只需在 [`configs/models/default_models.yaml`](../configs/models/default_models.yaml) 与 [`configs/profiles/`](../configs/profiles/) 注册，无需修改路由或前端代码。
+- 接入新的记忆方法时，实现 [Harness 接口](../src/backend/contracts/harness.py)并注册工厂。外部包可使用 `lightmem_omni.harnesses` 入口。
+- 模型使用已有协议时，在[模型列表](../configs/models/default_models.yaml)注册，按需添加[预设](../configs/profiles/)。新的协议还需实现后端适配器。
 
 <div align="center">
   <img src="../figs/web_playground.jpg" width="95%" alt="LightMem-Omni Playground 界面：支持独立选择 Agent Harness、Input Source 与模型，并动态展示当前后端能力标签">
 </div>
 
-*Playground 工作台：可在同一视频或实时流上独立切换 Agent Harness、Input Source 与模型，底部能力标签（`Visual understanding`、`Memory QA`、`Event retrieval`、`Memory editing`）会随所选后端自动变化。*
+*可选输入、模型和记忆控件取决于 `GET /v2/capabilities` 返回的能力。*
 
 完整的扩展契约、插件入口与 API 参考详见 [`src/backend/docs/platform_v2_zh.md`](../src/backend/docs/platform_v2_zh.md)。
 
@@ -109,7 +106,7 @@ Clients (Rokid Glasses / Web / Video / CUA MCP)
 ### 端到端系统 — LightMem-Omni (LightMem-Ego)
 
 > [!NOTE]
-> 以下数据来自一个规模较小、刻意均衡的测试集——**5 段日常生活视频（总计约 45.7 分钟）上的 27 个查询（每个场景 9 个）**——采集自**论文使用的手机与眼镜客户端配置**。在开源版本中，手机端为运行在**手机浏览器**中的 Web 前端（调用手机自身摄像头和麦克风），原生 App 见[路线图](../README_zh.md#roadmap)。这些数字用于衡量当前原型表现，而非公开榜单。结果报告自 [LightMem-Ego 论文](https://arxiv.org/abs/2607.11487)。
+> 以下数据来自一个规模较小、刻意均衡的测试集——**5 段日常生活视频（总计约 45.7 分钟）上的 27 个查询（每个场景 9 个）**——采集自**论文使用的手机与眼镜客户端配置**。在开源版本中，手机端为运行在**手机浏览器**中的 Web 前端（调用手机自身摄像头和麦克风）。这些数字用于衡量当前原型表现，而非公开榜单。结果报告自 [LightMem-Ego 论文](https://arxiv.org/abs/2607.11487)。
 
 **检索准确率** — 检索记忆条目的 Recall@k 以及首个相关命中的 MRR：
 

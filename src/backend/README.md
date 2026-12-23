@@ -14,55 +14,29 @@
   <a href="docs/online_stream_api_contract.md">API Contract</a>
 </p>
 
-The FastAPI service and worker pipeline behind [LightMem-Omni](../../README.md). It accepts a full video upload, chunked or realtime frame/audio streams, and live RTMP/WHIP ingest; builds current, short-term, and long-term multimodal memory; and answers questions with timestamped evidence.
+The FastAPI service accepts video files, HTTP frames and audio, video chunks, and RTMP/WHIP streams. Workers build current (`M_cur`), short-term (`M_st`) and long-term (`M_lt`) memory. Answers include timestamps and supporting evidence.
 
-The installable package is named `em2mem-online-server`. The long-term memory tier (`M_lt`) is built by **EM²Mem** — our event-centric multimodal memory framework, accepted at **EMNLP 2026 Findings** ([arXiv:2609.00551](https://arxiv.org/abs/2609.00551)).
+## 🚀 Quick Start
 
-The [online memory upgrade notes](docs/online_memory_upgrade.md) describe retrieval,
-evidence packing, cache/publication consistency, historical-video APIs, and the
-offline regression suite.
+### Docker (recommended)
 
-## ✨ Capabilities
+Follow the [quick start](../../README.md#quick-start) from the repository root. The Docker template defaults to local text embeddings and Xfyun ASR. Change those settings before starting if you have no weights or Xfyun credentials. See the [Docker guide](../../deploy/DOCKER.md) for GPU retrieval, ASR, live ingest, and storage.
 
-- **Multiple input modes** — full video upload, chunk fallback streams, realtime frame/audio HTTP input, and live media ingest (RTMP/WHIP via SRS).
-- **Three-tier memory** — `M_cur` current rolling memory, `M_st` short-term micro-events, and `M_lt` incremental long-term memory built by EM²Mem.
-- **ASR pipeline** — rolling audio windows and transcript backfill for stream chunks, with WhisperX or the Xfyun WebAPI as backends.
-- **Evidence-grounded QA** — text, visual, current, short-term, and long-term retrieval, packed into a compact evidence view before answering.
-- **Streaming answers** — server-sent-event endpoints for token-by-token replies.
-- **Memory management** — inspection, editing, versioning, rollback, and a memory graph API.
-- **Historical-video APIs** — background full-video uploads, build progress and recovery, session-bound playback metadata, and HTTP byte-range video delivery.
-- **Text-memory transfer** — import JSON/TXT into an independent, queryable session and export individual memory records as JSON. See [Memory import and export](docs/memory_import_export.md).
-- **Worker isolation** — preprocessing, ASR, memory, visual embedding, and query work each run as separate processes.
+### From source
+
+Use Linux, Python 3.10–3.12, `ffmpeg`, and `ffprobe`. Follow steps 1 and 2 of the [source guide](../../deploy/SOURCE.md) to configure `src/backend/.env` and start the API and workers. For a dedicated GPU server with WhisperX, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Check the API after startup. Look for `"status": "ok"` in the JSON response.
+
+```bash
+curl http://127.0.0.1:8000/ping
+```
 
 ## 🧠 Online Memory Updates
 
-The online pipeline retains current memory (`M_cur`), short-term micro-events
-(`M_st`), long-term memory (`M_lt`), and the interaction cache. The updates cover
-how memories are formed, retrieved, published, and supplied to the answer model:
+For new clients, start with the [v2 session example](docs/platform_v2.md#minimal-request-flow). For the existing capture clients, use the [stream examples](#api-examples).
 
-- **Memory construction** — current-frame change scores use original source
-  captures. Short-term refinement can inspect up to sixteen retained keyframes by
-  default. Long-term `visual_summary` is generated independently of the event
-  narrative; the OpenAI-compatible visual path inspects event images.
-- **Short-term retrieval** — lexical search can be combined with an incremental
-  text-vector index. Missing or pending vectors retain the lexical path. With
-  the remote text-embedding backend, semantic short-term retrieval is enabled by
-  default unless explicitly disabled.
-- **Time and follow-up context** — explicit question times and live input cutoffs
-  take precedence over cache hints. A follow-up can inherit a person or object
-  without automatically inheriting the previous event's time or transient state.
-- **Answer evidence** — selected event narratives are preserved before optional
-  detail text. Image ranking uses saved observations, action timestamps, event
-  priority, and coverage, with capture-time/source labels and duplicate handling.
-  Text and image budgets are independent.
-- **Versioned publication** — consolidation validates source versions and queries
-  pin a published snapshot. Editing a supported 30-second description rebuilds
-  related summaries and retrieval data before publication; version checks,
-  idempotent retries, and rollback support the editor workflow.
-- **Cache and failure handling** — failed generation, local evidence summaries,
-  text-only fallback, and successful multimodal answers have distinct outcomes.
-  A failed answer does not establish a normal follow-up cache anchor. Compact
-  task polling omits repeated debug traces while preserving answer evidence.
+The [memory pipeline guide](docs/online_memory_upgrade.md) explains how the service ranks evidence, handles follow-up questions and publishes edits. Queries continue to read a consistent snapshot while a replacement is built.
 
 | Setting | Default | Purpose |
 | :--- | :--- | :--- |
@@ -74,10 +48,6 @@ how memories are formed, retrieved, published, and supplied to the answer model:
 | `EM2MEM_MST_SEMANTIC_ENABLED` | Enabled with the remote text-embedding backend | Enable or disable the additional short-term vector-retrieval path. |
 | `EM2MEM_PROMPT_EVIDENCE_TOKENS` | `6000` | Soft evidence-text target; preserve selected event narratives before optional detail units. |
 | `EM2MEM_LLM_EVENT_SELECTOR_ENABLED` | `1` | Set to `0` to bypass the query-time LLM event selector; the answer model remains enabled. |
-
-See [online memory upgrade notes](docs/online_memory_upgrade.md) for the policy
-details and regression workflow, and [`.env.example`](.env.example) for model and
-deployment settings.
 
 ## 🎞️ Historical Video APIs
 
@@ -119,58 +89,6 @@ files, local filesystem paths, and embeddings are not included. Untimed text is
 marked as having no observed capture time. See the [format, readiness contract,
 examples, and verification instructions](docs/memory_import_export.md).
 
-## 🚀 Quick Start
-
-> [!IMPORTANT]
-> Two things are required: an OpenAI-compatible LLM endpoint (base URL, API key, model names), and Xfyun ASR credentials if you want speech transcribed. A GPU and local model weights are optional.
-
-### Docker (recommended)
-
-The root Compose stack builds this backend, its workers, and the web frontend, and configures Xfyun ASR plus mock visual embeddings so it starts without model weights:
-
-```bash
-cp deploy/.env.example .env     # fill in your LLM endpoint, keys, and model names
-docker compose up --build
-```
-
-> [!NOTE]
-> The first build takes a few minutes. Visual embeddings default to `mock` so the stack comes up without model weights; enable the GPU profiles for full visual and text retrieval.
-
-See [`deploy/DOCKER.md`](../../deploy/DOCKER.md) for GPU model services, SRS/RTMP live ingest, and data persistence.
-
-### From source
-
-**Requirements**
-
-- Python 3.10 or newer.
-- `ffmpeg` and `ffprobe` on `PATH`, or explicit `EM2MEM_FFMPEG_BIN` / `EM2MEM_FFPROBE_BIN`.
-- An OpenAI-compatible API endpoint for captioning, refinement, memory construction, and answering.
-- Optional: a CUDA GPU and local model weights for WhisperX, text embeddings, VLM2Vec, and local LLM inference. Weights are not included.
-
-```bash
-cd src/backend
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .            # add extras: -e ".[asr]", ".[gpu]", ".[dev]"
-cp .env.example .env                  # configure model paths and API credentials
-scripts/start_api.sh
-```
-
-Then start the worker set in another shell:
-
-```bash
-scripts/start_online_all_workers.sh
-```
-
-Verify the API is up:
-
-```bash
-curl http://127.0.0.1:8000/ping
-```
-
-For the full GPU server walkthrough — split `.venv` / `.venv_whisperx` environments, model downloads, and smoke tests — see [`DEPLOYMENT.md`](DEPLOYMENT.md).
-
 ## 🏗️ Architecture
 
 ```text
@@ -208,6 +126,8 @@ Query Worker -> Answer + Evidence
 | `harnesses/em2mem_online/workers/mst_consolidation_worker.py` | Micro-event consolidation into `M_lt`. |
 | `harnesses/em2mem_online/workers/visual_worker.py` | Visual embedding and indexing. |
 | `harnesses/em2mem_online/workers/query_worker.py` | Asynchronous query execution. |
+
+<div id="results"></div>
 
 ## 📊 Results
 
@@ -256,74 +176,7 @@ The long-term memory tier (`M_lt`) is built by EM²Mem. Average accuracy (%) acr
 
 Against the strongest baseline (WorldMM, reproduced under the same evaluation setting), EM²Mem also averages **98.21 s** per query versus 459.00 s (**4.67× faster**) and uses **63.7% fewer** total tokens.
 
-<details>
-<summary><b>Full per-category results</b> — EgoLifeQA, Ego-R1 Bench, Video-MME (L)</summary>
-
-**EgoLifeQA** — Ent. / EvR. / Hab. / Rel. / Task. EM²Mem row in bold; † marks WorldMM reproduced under the same evaluation setting.
-
-| Method | Ent. | EvR. | Hab. | Rel. | Task | Avg. |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Qwen3-VL-8B | 35.2 | 30.2 | 39.3 | 46.4 | 46.0 | 38.6 |
-| Gemini 2.5 Pro | 43.2 | 40.5 | 41.0 | 55.2 | 52.4 | 46.4 |
-| GPT-5 | 47.2 | 42.1 | 47.5 | 53.6 | 55.6 | 48.6 |
-| VideoChat-Flash | 28.8 | 32.5 | 37.7 | 37.6 | 38.1 | 34.2 |
-| Time-R1 | 39.2 | 50.8 | 65.6 | 48.8 | 47.6 | 48.8 |
-| Video-RTS | 40.8 | 48.4 | 62.3 | 48.8 | 47.6 | 48.2 |
-| LightRAG | 40.8 | 48.4 | 67.2 | 50.4 | 44.4 | 48.8 |
-| HippoRAG | 48.8 | 60.3 | 70.5 | 60.8 | 66.7 | 59.6 |
-| Video-RAG | 49.6 | 56.3 | 67.2 | 55.2 | 54.0 | 55.4 |
-| EgoRAG | 40.0 | 56.3 | 62.3 | 54.4 | 52.4 | 52.0 |
-| Ego-R1 | 51.2 | 53.2 | 63.9 | 50.4 | 50.8 | 53.0 |
-| HippoMM | 45.6 | 53.2 | 70.5 | 55.2 | 58.7 | 54.6 |
-| M3-Agent | 44.4 | 54.8 | 62.3 | 56.8 | 54.0 | 53.5 |
-| WorldMM | 62.4 | 64.3 | 75.4 | 62.4 | 71.4 | 65.6 |
-| WorldMM† | 57.6 | 65.1 | 68.9 | 68.8 | 60.3 | 64.0 |
-| **EM²Mem** | **60.8** | 61.1 | 63.9 | **72.8** | **74.6** | **66.0** |
-
-**Ego-R1 Bench**
-
-| Method | Ent. | EvR. | Hab. | Rel. | Task | Avg. |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Qwen3-VL-8B | 31.8 | 41.5 | 38.5 | 42.1 | 44.7 | 35.7 |
-| Gemini 2.5 Pro | 43.9 | 56.1 | 53.9 | 47.4 | 47.4 | 46.7 |
-| GPT-5 | 41.8 | 58.5 | 53.9 | 52.6 | 50.0 | 46.3 |
-| VideoChat-Flash | 43.4 | 43.9 | 38.5 | 31.6 | 44.7 | 42.7 |
-| Time-R1 | 49.2 | 48.8 | 46.2 | 42.1 | 44.7 | 48.0 |
-| Video-RTS | 47.6 | 46.3 | 53.9 | 52.6 | 47.4 | 48.0 |
-| LightRAG | 54.0 | 61.0 | 46.2 | 42.1 | 42.1 | 52.3 |
-| HippoRAG | 54.5 | 65.9 | 69.2 | 52.6 | 50.0 | 56.0 |
-| Video-RAG | 48.7 | 58.5 | 53.9 | 47.4 | 44.7 | 49.7 |
-| EgoRAG | 46.6 | 56.1 | 46.2 | 47.4 | 55.3 | 49.0 |
-| Ego-R1 | 50.8 | 63.4 | 38.5 | 36.8 | 57.9 | 52.0 |
-| HippoMM | 51.9 | 56.1 | 46.2 | 52.6 | 57.9 | 53.0 |
-| M3-Agent | 52.4 | 58.5 | 38.5 | 42.1 | 52.6 | 52.0 |
-| WorldMM | 64.6 | 70.7 | 76.9 | 57.9 | 63.2 | 65.3 |
-| **EM²Mem** | **74.6** | 53.7 | 69.2 | 47.4 | 57.9 | **67.7** |
-
-**Video-MME (L)**
-
-| Method | ARES | AREC | ATTR | CNT | ISYN | OCR | ORES | OREC | SPER | SRES | TPER | TRES | Avg. |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Qwen3-VL-8B | 62.2 | 54.0 | 51.9 | 43.8 | 68.1 | 42.9 | 62.9 | 57.4 | 33.3 | 45.5 | 33.3 | 67.0 | 61.0 |
-| Gemini 2.5 Pro | 56.9 | 47.6 | 66.7 | 41.7 | 71.8 | 57.1 | 53.3 | 40.7 | 0.0 | 72.7 | 66.7 | 48.4 | 55.7 |
-| GPT-5 | 71.1 | 69.8 | 70.4 | 47.9 | 88.3 | 57.1 | 75.8 | 74.1 | 33.3 | 72.7 | 50.0 | 75.8 | 74.3 |
-| VideoChat-Flash | 35.0 | 42.9 | 37.0 | 31.3 | 34.4 | 42.9 | 60.0 | 46.3 | 33.3 | 54.5 | 33.3 | 46.2 | 44.1 |
-| Time-R1 | 20.6 | 28.6 | 25.9 | 35.4 | 31.9 | 35.7 | 53.3 | 48.2 | 33.3 | 36.4 | 50.0 | 44.0 | 37.6 |
-| Video-RTS | 43.3 | 52.4 | 40.7 | 39.6 | 33.7 | 42.9 | 60.8 | 53.7 | 33.3 | 45.5 | 50.0 | 49.5 | 47.9 |
-| LightRAG | 41.7 | 30.2 | 40.7 | 35.4 | 54.0 | 50.0 | 46.7 | 61.1 | 33.3 | 45.5 | 50.0 | 52.8 | 46.6 |
-| HippoRAG | 45.6 | 47.6 | 40.7 | 37.5 | 52.2 | 42.9 | 52.9 | 64.8 | 66.7 | 54.5 | 50.0 | 70.3 | 52.1 |
-| Video-RAG | 51.7 | 47.6 | 37.0 | 39.6 | 49.7 | 57.1 | 62.1 | 68.5 | 66.7 | 45.5 | 50.0 | 68.1 | 55.4 |
-| EgoRAG | 31.1 | 55.6 | 33.3 | 22.9 | 41.1 | 28.6 | 44.6 | 48.2 | 33.3 | 54.5 | 66.7 | 48.4 | 41.1 |
-| Ego-R1 | 37.2 | 52.4 | 40.7 | 35.4 | 38.0 | 35.7 | 42.1 | 51.9 | 66.7 | 63.6 | 50.0 | 52.8 | 42.7 |
-| HippoMM | 41.1 | 42.9 | 55.6 | 35.4 | 38.7 | 35.7 | 37.9 | 53.7 | 33.3 | 54.5 | 50.0 | 47.3 | 41.6 |
-| M3-Agent | 52.2 | 57.1 | 59.3 | 45.8 | 51.5 | 42.9 | 54.6 | 64.8 | 33.3 | 45.5 | 50.0 | 71.4 | 55.3 |
-| WorldMM | 81.1 | 73.0 | 70.4 | 54.2 | 85.3 | 42.9 | 75.0 | 77.8 | 33.3 | 72.7 | 66.7 | 79.1 | 76.6 |
-| WorldMM† | 73.3 | 68.3 | 77.8 | 60.4 | 80.2 | 50.0 | 72.4 | 77.8 | 33.3 | 90.9 | 66.7 | 71.1 | 73.1 |
-| **EM²Mem** | 77.2 | **76.2** | **77.8** | **64.6** | 80.7 | **64.3** | **77.0** | **77.8** | **33.3** | 81.8 | 50.0 | **79.1** | **76.8** |
-
-Reproduction scripts: [`experiments/egolife`](https://github.com/zjunlp/LightMem/tree/main/experiments/egolife#results).
-
-</details>
+See [per-category results](../../research/em2mem/README.md#reported-results) and [reproduction instructions](../../research/em2mem/README.md#reproduce-the-pipeline) for the research implementation.
 
 ## ⚙️ Configuration
 
@@ -352,8 +205,8 @@ EM2MEM_AUTO_VISUAL_EMBEDDING=1
 <summary><b>Models and API credentials</b></summary>
 
 ```bash
-OPENAI_API_KEY=<your-key>
-OPENAI_BASE_URL=<optional-openai-compatible-base-url>
+OPENAI_API_KEY=your-api-key
+OPENAI_BASE_URL=https://your-provider.example/v1
 EM2MEM_MEMORY_MODEL=gpt-5.4
 EM2MEM_QUERY_RESPOND_MODEL=gpt-5.4
 EM2MEM_MST_REFINE_MODEL=gpt-5.4
@@ -393,10 +246,12 @@ EM2MEM_VLM2VEC_EMBED_URL=http://127.0.0.1:18091
 EM2MEM_ALLOW_HF_DOWNLOAD=0
 ```
 
-`EM2MEM_VISUAL_BACKEND=mock` is useful for structural tests without model weights:
+For caption-based retrieval without local weights, set these keys in `.env`. Use an embedding model served by your OpenAI-compatible endpoint.
 
 ```bash
-EM2MEM_VISUAL_BACKEND=mock scripts/start_online_query_worker.sh
+EM2MEM_VISUAL_BACKEND=mock
+EM2MEM_TEXT_EMBED_BACKEND=openai
+EM2MEM_TEXT_EMBED_MODEL=text-embedding-3-small
 ```
 
 </details>
@@ -417,6 +272,8 @@ EM2MEM_WEBRTC_WHIP_ENABLED=0
 
 ## 🔌 API
 
+[Multi-session capture](docs/multi_session_rokid_api_contract.md) · [Streaming answers](docs/ask_streaming_frontend_contract.md) · [Rokid day tracking](ROKID_SINGLE_SESSION_MIGRATION.md)
+
 | Group | Endpoints |
 | :--- | :--- |
 | **Health** | `GET /ping`, `GET /runtime`, `GET /pipeline_runtime` |
@@ -427,6 +284,8 @@ EM2MEM_WEBRTC_WHIP_ENABLED=0
 | **Queries** | `POST /ask/{session_id}`, `POST /ask/{session_id}/stream`, `GET /query_task/{task_id}`, `GET /session/{session_id}/qa_history` |
 | **Media** | `GET /session/{session_id}/file?path=...`, `GET /stream/{session_id}/preview`, `POST /upload_video` |
 
+<a id="api-examples"></a>
+
 <details>
 <summary><b>curl examples</b></summary>
 
@@ -435,13 +294,14 @@ Start a stream:
 ```bash
 curl -X POST http://127.0.0.1:8000/stream/start \
   -H 'Content-Type: application/json' \
-  -d '{"input_mode":"frame_audio","chunk_duration":5.0}'
+  -d '{"input_mode":"frame_audio_stream"}'
 ```
 
-Send one frame:
+Set `SESSION_ID` to the returned `session_id` and use your own image and audio paths. Send the first frame with index 0.
 
 ```bash
-curl -X POST http://127.0.0.1:8000/stream/<session_id>/frame \
+curl -X POST http://127.0.0.1:8000/stream/${SESSION_ID}/frame \
+  -F frame_index=0 \
   -F frame=@/path/to/frame.jpg \
   -F client_ts_ms=1710000000000 \
   -F relative_ts_ms=0
@@ -450,7 +310,7 @@ curl -X POST http://127.0.0.1:8000/stream/<session_id>/frame \
 Send one audio chunk:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/stream/<session_id>/audio_chunk \
+curl -X POST http://127.0.0.1:8000/stream/${SESSION_ID}/audio_chunk \
   -F audio=@/path/to/audio.wav \
   -F audio_index=0 \
   -F client_ts_ms=1710000000000 \
@@ -458,26 +318,19 @@ curl -X POST http://127.0.0.1:8000/stream/<session_id>/audio_chunk \
   -F duration_ms=1000
 ```
 
-Ask a question and poll the task:
+Ask a question, then set `TASK_ID` to the returned `task_id` before polling.
 
 ```bash
-curl -X POST http://127.0.0.1:8000/ask/<session_id> \
+curl -X POST http://127.0.0.1:8000/ask/${SESSION_ID} \
   -H 'Content-Type: application/json' \
   -d '{"question":"What is happening now?","memory_mode":"auto"}'
 
-curl http://127.0.0.1:8000/query_task/<task_id>
+curl http://127.0.0.1:8000/query_task/${TASK_ID}
 ```
 
 </details>
 
-The full request/response contract lives in [`docs/online_stream_api_contract.md`](docs/online_stream_api_contract.md).
-
-### Realtime input modes
-
-- **HTTP frame/audio stream** — push frames and audio chunks to `/frame` and `/audio_chunk`.
-- **Chunk fallback** — upload video chunks to `/stream/{session_id}/chunk`; the stream worker schedules processing and ASR tasks.
-- **Live media ingest** — create RTMP/WHIP sources, then run `harnesses/em2mem_online/workers/live_ingest_worker.py` to pull frames and audio into the same ingest adapter.
-- **Rokid Glass adapter** — start `/stream/start` with `input_mode=rokid_frame_audio`, then upload JPEG/WebP frames and WAV/PCM audio chunks. The backend never calls the Rokid SDK; it reuses `ingest_frame`, `ingest_audio_chunk`, `M_cur`, `M_st`, rolling ASR, and the existing query path. Timestamps follow `relative_ts_ms = SystemClock.elapsedRealtime() - streamStartElapsedMs`.
+See the [stream API contract](docs/online_stream_api_contract.md) for accepted modes, frame and audio fields, timestamps and ASR windows. For glasses, start `POST /rokid/stream/start` with `input_mode=rokid_frame_audio` and use the returned upload URLs.
 
 ## 🧵 Scripts
 
@@ -493,7 +346,7 @@ The full request/response contract lives in [`docs/online_stream_api_contract.md
 | `scripts/start_online_live_ingest_worker.sh` | Live ingest worker. |
 | `scripts/start_online_mst_refine_worker.sh` | Micro-event refinement worker. |
 | `scripts/start_online_mst_consolidation_worker.sh` | Micro-event consolidation worker. |
-| `scripts/stop_server_and_workers.sh` | Stop the API and workers. |
+| `scripts/stop_server_and_workers.sh` | Restart the API and workers. Use `--no-start` to stop them or `--keep-api` to restart only workers. |
 | `scripts/smoke_test_local_qwen35.py` | Smoke-test a local Qwen3.5 endpoint. |
 
 Run multiple refinement workers with one command:
@@ -504,27 +357,15 @@ EM2MEM_MST_REFINE_WORKER_COUNT=4 scripts/start_online_all_workers.sh
 
 ## 🖥️ Local Models
 
-The pipeline can run against remote OpenAI-compatible endpoints or local model servers. The local Qwen3.5 profile serves an OpenAI-compatible API from an isolated vLLM environment:
-
-```bash
-scripts/setup_local_qwen35_env.sh
-scripts/download_local_qwen35_model.sh
-scripts/select_llm_profile.sh local-qwen35
-scripts/stop_server_and_workers.sh --keep-api --force
-```
-
-It serves Qwen3.5 under the configured model name (`Qwen3.5-9B` by default), keeps the external model for retrieval/refine workers, uses GPU 2 by default, and moves stream ASR to GPU 1. To return to the configured remote endpoint:
-
-```bash
-scripts/select_llm_profile.sh remote
-scripts/stop_server_and_workers.sh --keep-api
-```
+See the source guide for [visual and text embeddings](../../deploy/SOURCE.md#visual-retrieval) and [local Qwen3.5-9B answers](../../deploy/SOURCE.md#local-qwen). The answer profile still uses external models for memory construction.
 
 ## 🧪 Tests
 
+Run from `src/backend` with the virtual environment active. For timing data, see the [streaming answer benchmark](docs/streaming_answer_performance.md) and [session evaluation export](CHANGELOG_FOR_SERVER.md).
+
 ```bash
 python -m pip install -e ".[dev]"
-pytest -q
+python -m pytest -q tests
 ```
 
 ## 📁 Layout
@@ -542,18 +383,13 @@ pytest -q
 
 ## 🔐 Security And Data
 
-> [!WARNING]
-> Never commit `.env`. This release ships no secrets, environment files, certificates, tokens, model weights, or server-specific paths — supply credentials through environment variables or a deployment secret manager.
-
-Runtime sessions, task queues, logs, generated indexes, FAISS files, uploads, and media outputs are written to Git-ignored directories such as `runtime/` and `logs/`, and are excluded from this release.
+Keep `.env`, session data, task queues, logs and indexes out of version control. Protect shared deployments with access controls and [HTTPS](../clients/web/deploy/README.md#https-requirement).
 
 ## ⚠️ Limitations
 
-- External model dependencies and model weights are not bundled.
-- Runtime data and generated memory indexes are not included.
-- Reverse proxy, TLS, and authentication layers are deployment-specific and not included.
-- WebRTC/SRS/RTMP deployments need separate infrastructure and network configuration.
-- Local GPU package selection depends on your CUDA, PyTorch, FAISS, and WhisperX environment.
+- Model weights and provider credentials must be supplied separately.
+- GPU packages depend on the CUDA, PyTorch, FAISS and WhisperX versions in your environment.
+- Live streaming requires [SRS and network configuration](../../deploy/DOCKER.md#asr).
 
 ## 📄 Citation And License
 

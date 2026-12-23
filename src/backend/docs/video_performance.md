@@ -56,17 +56,21 @@
 
 ## 复现
 
+请先把环境变量 `video` 设为本机视频的绝对路径。 原测试使用 DMXAPI。请自行设置配套的 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，更换服务商可能影响结果。
+
 在仓库根目录使用已安装后端依赖和 FFmpeg 的环境。先由安全环境提供 OPENAI_API_KEY。运行会将抽样图像、音频、问题和记忆文本发给指定服务，并产生费用。使用有权处理的视频及私有输出目录。
 
 ```bash
 export PYTHONPATH="$PWD/src/backend:$PWD/src/backend/src"
 export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export OPENAI_BASE_URL=https://www.dmxapi.cn/v1 OPENAI_MODEL=gpt-4.1-mini
+export OPENAI_MODEL=gpt-4.1-mini
+: "${OPENAI_BASE_URL:?Set the provider URL first}" "${OPENAI_API_KEY:?Set the matching API key first}"
 export EM2MEM_TEXT_EMBED_MODEL=text-embedding-3-small
 export EM2MEM_TEXT_EMBED_BACKEND=openai EM2MEM_MEMORY_PROVIDER=openai
 export EM2MEM_MULTISCALE_WORKERS=3 EM2MEM_FRAME_STREAM_MAX_EVENT_SECONDS=6
+: "${video:?Set video to an absolute path}"
 run=$(mktemp -d)
 python src/backend/scripts/benchmark_video.py "$video" "$run" --workers 3 --fps 2
 ```
 
-将 video 设为视频绝对路径。其他视频可重复传入 --question 指定问题，至少需要一个闭合的 30 秒窗口。脚本按阶段写 timings.jsonl 和 requests.jsonl，逐题写 answers.jsonl。转录和描述的单项计时已包含在 refine 阶段内。请求统计只计入 httpx 已收到响应的调用。单独复测可用 --stage qa，会覆盖该目录的 answers.jsonl 并复用磁盘缓存。做冷启动对照时，为每个版本准备新目录，仅复制首次构建的 sessions 子目录，从同一快照开始。多尺度并发在普通服务中默认仍为 1，评测使用 3，部署时需结合服务限流设置。
+其他视频可重复传入 --question 指定问题，至少需要一个闭合的 30 秒窗口。脚本按阶段写 timings.jsonl 和 requests.jsonl，逐题写 answers.jsonl。转录和描述的单项计时已包含在 refine 阶段内。请求统计只计入 httpx 已收到响应的调用。单独复测可用 --stage qa，会覆盖该目录的 answers.jsonl 并复用磁盘缓存。做冷启动对照时，为每个版本准备新目录，仅复制首次构建的 sessions 子目录，从同一快照开始。多尺度并发在普通服务中默认仍为 1，评测使用 3，部署时需结合服务限流设置。

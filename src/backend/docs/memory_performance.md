@@ -1,6 +1,6 @@
 # 记忆系统的性能与扩展
 
-在同一台机器上，对优化前暂存区快照和当前工作区分别运行了 [离线基准](../scripts/benchmark_memory.py)。初始归档 5,000 条、活跃窗口 1,000 条时，运行时写入一条文字观测的中位数从 520.788 ms 降到 12.199 ms。主要收益来自减少历史文件读写、重复序列化、全文分词和候选项复制。使用真实模型时，推理、网络和排队仍需单独测量。
+在同一台机器上，对优化前后的代码快照分别运行了 [离线基准](../scripts/benchmark_memory.py)。初始归档 5,000 条、活跃窗口 1,000 条时，运行时写入一条文字观测的中位数从 520.788 ms 降到 12.199 ms。主要收益来自减少历史文件读写、重复序列化、全文分词和候选项复制。使用真实模型时，推理、网络和排队仍需单独测量。
 
 实际视频的解码、语音转录、记忆构建与检索问答数据见[真实视频评测](video_performance.md)。
 
@@ -45,7 +45,7 @@ done
 
 | 需求 | 入口及约束 |
 | --- | --- |
-| 修改存储、接入限制、跨域和公开配额 | [app.yaml](../../../configs/app.yaml) 由 [settings.py](../settings.py) 解析。[PlaygroundPolicy](../playground_policy.py) 统一处理公开列表和配额。公开模式仅允许模拟座舱，私有插件仍受后端限制。 |
+| 修改存储、接入限制、跨域和公开配额 | [app.yaml](../../../configs/app.yaml) 由 [settings.py](../settings.py) 解析。[PlaygroundPolicy](../playground_policy.py) 统一处理公开列表和配额。公开模式的模型和会话限制以服务端配置为准。 |
 | 添加模型或切换默认值 | 在 [models](../../../configs/models/) 描述模型与环境变量名，在 [harnesses](../../../configs/harnesses/) 设置默认模型和运行参数。会话明确传入的值优先于指定的 profile，再使用对应 Harness 默认值。公开部署可用 `LIGHTMEM_HOSTED_MODELS` 覆盖托管列表。 |
 | 添加外部 Harness | 在独立包的 `lightmem_omni.harnesses` entry point 返回能力描述和工厂，通过 `LIGHTMEM_HARNESS_PLUGINS` 启用。内置适配器由 [builtins.py](../registries/builtins.py) 装配。能力来自适配器，YAML 负责显示信息与默认参数。 |
 | 修改角色对应的模型 | [model_policy.py](../harnesses/em2mem_online/model_policy.py) 管理旧环境变量的优先级。[config_values.py](../config_values.py) 处理类型和别名。查询使用会话的只读凭据，后台工作进程使用部署配置。 |

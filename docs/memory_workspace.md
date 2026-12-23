@@ -12,37 +12,44 @@
 
 # 🧠 Memory Workspace
 
-An answer is only as good as the memory behind it, so the web UI ships a memory workspace: the same sessions, opened up — so you can see what was stored, fix what is wrong, and move memory in and out.
+<a id="playground"></a>
 
-One Web build serves the four modules on Home and two direct links to memory and replay. See the [Harness and deployment guide](../src/backend/docs/platform_v2.md).
+## Try a sample without an API key
 
-> [!TIP]
-> **Which page should I open first?**
-> - **Live browser camera/mic capture & Q&A:** open **`/#/collect`**.
-> - **Upload or replay a saved video:** open **`/history-demo/`**.
-> - **Standalone memory archive (graphs, editing, JSON/TXT import/export):** open **`/memories/`**. *(By contrast, **`/#/memory`** shows active Playground sessions side-by-side with the archived catalog.)*
-> - **Try built-in samples or compare backends:** open **`/#/playground`**. A **Harness** is simply a pluggable runtime/memory strategy (e.g., `em2mem_online` for LightMem-Omni's three-tier memory pipeline, or direct model streaming such as Gemini Live); the **cockpit** preset in `/#/scenarios` is an optional multi-view simulated driving demo. Note that `mock-vlm` works offline at zero API cost, whereas **Gemini Live** requires `GEMINI_API_KEY` and **StreamHarness** requires the optional external `streamharness` package.
+If the local site is running, skip to step 1. Otherwise, run these commands from the repository root. The first build downloads dependencies.
 
-| Page | Use it to |
-| :--- | :--- |
-| `/#/playground` | Ask about a sample, a camera feed or an observation. Choose the Harness and source independently. Settings opens the model and sampling controls. |
-| `/#/memory` | Inspect active Playground sessions and the archived memory catalog. |
-| `/#/scenarios` | Follow four recorded examples or simulate a trip in the cockpit. |
-| `/#/devices` | Find the Rokid client and browser capture instructions. |
-| `/#/collect` | Use EM²Mem live capture, monitor processing and ask questions. |
-| `/history-demo/` | Select a saved video or upload one, replay it, inspect answer evidence, and jump to that session's memories. |
-| `/memories/` | Browse session memories and graphs, edit 30-second event descriptions, roll back an edit, and import or export text memories. |
+```bash
+test -f .env || cp deploy/.env.example .env
+docker compose up --build backend-api frontend
+```
 
-- 🗂️ **Every tier in one place** — episodic events, semantic facts, visual records and the long-term `M_lt` catalog, browsable per session; open a 30-second cell to read its caption, transcript, keyframes and timestamps.
-- 🕸️ **Walk the graphs** — episodic and semantic graphs as interactive node-link views; click an event, fact or entity to read its description, scene, critical speech, triples and first/last-seen time, with the evidence that links the two graphs.
-- ✏️ **Correct memory in place** — edit a 30-second episodic record and save; coarser summaries, semantic memories, graphs and retrieval indexes regenerate, and the latest supported edit can be rolled back.
-- 🏷️ **Rename sessions** — retitle a session without touching the media behind it when the connected backend supports title updates.
-- 📦 **Export and import** — export individual records from the published memory version, or import a `.json` / `.txt` memory file (≤ 10 MiB, up to 1000 records) into a new session and follow the build task through to a ready query service. JSON transfers text and structured annotations; media files are not included.
-- 🎞️ **Upload a video, then ask** — drop in an MP4/MOV/WebM/MKV/AVI clip (≤ 95 MiB), let the backend build its full memory offline, then replay it and ask. The whole stack, tested without the glasses.
-- 🎨 **Reads the way you like** — light and dark themes, English or 中文, and three text sizes, remembered per browser on every page.
+1. Open the [smart glasses sample](http://localhost:8080/#/playground?harness=em2mem_online&source=sample&story=04) in English. Select **EM²Mem Online** and **Sample video**. For [source installs](../deploy/SOURCE.md) use port 5173.
+2. Before creating a session, open **Settings → Backbone** and choose **Mock VLM (Offline Deterministic)**. Click **Create & Open Session**.
+3. Send `passenger`. The reply should include **16:07** and **Hanghai Inter-city Metro Station** from the [sample note](../src/clients/web/src/scenarios/everyday/stories.js).
 
-> [!NOTE]
-> Administrator mode unlocks editing controls in the browser tab (default local code: `lightmem-admin`, configurable via `window.__LIGHTMEM_ADMIN_CODE__`). Backend editability, version, and idempotency checks still apply.
+The first question submits the sample note and current frame. `mock-vlm` matches text keywords and does no visual reasoning. If you see `No observations.`, check the language, clip and keyword. Public sites may hide this model. The separate `EM2MEM_VISUAL_BACKEND=mock` setting controls visual retrieval.
+
+## Choose a page
+
+| Task | Page |
+| --- | --- |
+| Compare models or ask about sample footage | `/#/playground` · [Harness and model options](../src/backend/docs/platform_v2.md) |
+| Browse four clips or simulate a drive | `/#/scenarios` |
+| Set up glasses or browser capture | `/#/devices` · [Rokid guide](scenarios/glasses.md) |
+| Capture live input and ask about it | `/#/collect` |
+| Upload or replay a video and check the evidence | `/history-demo/` · [Start the full stack](../README.md#quick-start) |
+| Find active Playground sessions and archives together | `/#/memory` |
+| Browse archived graphs, edit events or transfer records | `/memories/` |
+
+**Video uploads** require workers. Use an MP4, MOV, M4V, WebM, MKV or AVI file up to 95 MiB. Wait for indexing to finish. Answers can use the entire recording regardless of playback position. Include a time range in your question to narrow the search.
+
+## Check and edit memories
+
+- Open a 30-second event to check its transcript, keyframes and timestamps. Where supported, you can rename a session without changing the media.
+- Save a correction to rebuild summaries, facts, graphs and indexes. Queries use the published version until the update is ready. You can roll back the latest eligible edit.
+- Import a UTF-8 `.json` or `.txt` file (up to 10 MiB and 1,000 records) into a new session. Export a published record as JSON with text and annotations only. See [formats and build status](../src/backend/docs/memory_import_export.md).
+
+> Administrator mode unlocks editing in the current tab. The local code defaults to `lightmem-admin` and can be set via `window.__LIGHTMEM_ADMIN_CODE__`. Backend version and edit checks still apply.
 
 <div align="center">
   <img src="../figs/web_memory_studio.jpg" width="95%" alt="Memory Studio: global M_lt catalog listing sessions with M_lt, episodic, semantic and visual versions, active Playground sessions switcher, and Import Memory entry">
@@ -72,8 +79,4 @@ One Web build serves the four modules on Home and two direct links to memory and
   </tr>
 </table>
 
-**Replay and upload.** Saved-video playback preserves its position and question history. For a new video upload, wait for the full-video memory and retrieval indexes to finish, then replay and ask. Questions use the session's generated memories independently of playback position; include a time range in the question when needed. Live capture continues to use the input received so far.
-
-**Memory and evidence updates.** The backend retains `M_cur`, `M_st`, `M_lt`, and the interaction cache. Short-term retrieval can combine lexical and text-vector search; queries carry time constraints and follow-up context; event narratives are preserved before optional detail text; image evidence carries capture times and source metadata. Versioned snapshots keep queries on a published memory state while an update is being prepared.
-
-See the [frontend guide](../src/clients/web/README.md) for page workflows and deployment, the [backend guide](../src/backend/README.md) for configuration, and the [import/export contract](../src/backend/docs/memory_import_export.md) for file formats and task states.
+[Web UI](../src/clients/web/README.md) · [Backend](../src/backend/README.md)

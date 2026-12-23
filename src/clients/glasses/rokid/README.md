@@ -14,11 +14,7 @@
   <a href="../../../backend/README.md">Backend</a>
 </p>
 
-The wearable client for [LightMem-Omni](../../../../README.md). The app captures first-person camera frames and microphone audio from Rokid AI Glass, uploads them to a LightMem-Omni backend over HTTP, and displays memory-grounded answers on the glasses screen. It demonstrates what an always-on personal AI assistant looks like at the edge.
-
-Users can ask a preset question with a touchpad click or record a voice question with the physical button. When speaking isn't convenient, the same live session can be joined from the [web page](https://lightmem-omni.zjukg.cn/) and queried by typing instead.
-
-The app uses standard Android APIs — Jetpack Compose UI, CameraX frame capture, `AudioRecord` microphone capture, and HTTP multipart upload — and needs no phone-side SDK at runtime.
+The app captures first-person frames and audio using CameraX and AudioRecord. Ask a preset or voice question on the glasses, or type in the [web companion](../../../../docs/scenarios/glasses.md) connected to the same backend.
 
 ## 🎬 Demonstration
 
@@ -39,7 +35,7 @@ The app uses standard Android APIs — Jetpack Compose UI, CameraX frame capture
 
 ### Option 1 — Download the released APK
 
-Grab `app-release.apk` from the [v1.0.0 release](https://github.com/zjunlp/LightMem-Omni/releases/download/v1.0.0/app-release.apk), then install it over ADB:
+The released APK uses the hosted demo. To use your own server, build from source instead. Download `app-release.apk` from the [v1.0.0 release](https://github.com/zjunlp/LightMem-Omni/releases/download/v1.0.0/app-release.apk), then install it over ADB:
 
 ```bash
 adb devices                       # confirm the glasses are visible
@@ -47,6 +43,8 @@ adb install -r app-release.apk
 ```
 
 ### Option 2 — Build from source
+
+Set `API_BASE_URL` in [LightMemOmniConfig.kt](app/src/main/java/cn/zjukg/lightmem/glass/lightmem_omni/LightMemOmniConfig.kt) before building. With the [HTTPS proxy](../../web/deploy/README.md#https-requirement), use `https://your-domain.example.com/api` and check `/api/ping` from the device.
 
 ```bash
 cd src/clients/glasses/rokid
@@ -64,7 +62,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 🚀 Requirements
 
-- Rokid AI Glass, with ADB enabled.
+- Rokid AI Glass with ADB enabled and Android API level 31 or later.
 - Android Studio, or the Android SDK command-line tools.
 - A JDK compatible with the Android Gradle Plugin used by this project.
 - A reachable LightMem-Omni backend API.
@@ -89,13 +87,7 @@ Press and hold the touchpad to start a session. When the small text below the **
 
 <img src="assets/start_session.png" alt="After starting a session" width="260" />
 
-There are two ways to ask:
-
-- **Preset questions** — double click the touchpad to cycle through them, then click to ask the selected one.
-- **Voice questions** — push the physical button to start recording, then push it again to stop and submit.
-
-> [!TIP]
-> Speaking isn't the only way in. Open the [web page](https://lightmem-omni.zjukg.cn/), select the **Rokid** mode (not *Rokid RTMP*, which is for testing other functions) and start — it joins the same live session running on the glasses, so you can type instead:
+For voice questions, [enable speech recognition](../../../../deploy/DOCKER.md#asr). To type instead, open `/#/collect` on the same deployment, select **Rokid Glass** and start to join the session.
 
 <img src="assets/frontend_rokid.png" alt="Asking questions about the live glasses session from the web page" />
 
@@ -124,10 +116,7 @@ Backend endpoint, input mode, preset questions, and capture rates live in one fi
 | `AUDIO_CHUNK_MS` | `1000` | Audio chunk length. |
 | `ANSWER_TTS_ENABLED` | `false` | Set `true` to speak answers aloud. |
 
-> [!IMPORTANT]
-> `API_BASE_URL` points at our hosted demo server by default. Change it to your own backend before capturing anything you would not want to upload elsewhere.
-
-The backend must be started with `input_mode=rokid_frame_audio`, and it never calls the Rokid SDK — it reuses the standard stream, current-memory, short-term-memory, and query paths. See [`../../../backend/README.md`](../../../backend/README.md) for the API contract and timestamp rule.
+The app calls `POST /rokid/stream/start` with `input_mode=rokid_frame_audio`. See the [stream contract](../../../backend/docs/online_stream_api_contract.md) for upload fields and timestamps.
 
 ## 📁 Project Layout
 
@@ -147,16 +136,4 @@ src/clients/glasses/rokid/
 
 ## 🔐 Permissions
 
-The app declares only what the glasses-side realtime flow needs:
-
-```xml
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.INTERNET" />
-<uses-permission android:name="android.permission.RECORD_AUDIO" />
-```
-
-- `CAMERA` — captures frames from the glasses camera.
-- `RECORD_AUDIO` — captures microphone audio and voice questions.
-- `INTERNET` — sends data to the configured backend service.
-
-No external-storage permission is required, and Android automatic backup is disabled with `android:allowBackup="false"`.
+The [manifest](app/src/main/AndroidManifest.xml) requests `CAMERA`, `RECORD_AUDIO` and `INTERNET`. Allow camera and microphone access on the glasses. Android automatic backup is disabled.

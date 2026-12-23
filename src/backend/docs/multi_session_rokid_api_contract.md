@@ -1,12 +1,12 @@
 # Multi-Session and Rokid API Contract
 
-This update separates the public Rokid Glass API from the phone/web stream API and switches the server to multi-session mode by default.
+For a single device, start with the [capture examples](online_stream_api_contract.md). For multiple devices, keep the [client state](frontend_multi_session_rokid_update.md) separate for each capture.
 
 ## Runtime Mode
 
 The default is now:
 
-```bash
+```dotenv
 EM2MEM_SINGLE_ACTIVE_SESSION=0
 ```
 
@@ -19,7 +19,7 @@ In this mode:
 
 To temporarily return to old single-user demo behavior:
 
-```bash
+```dotenv
 EM2MEM_SINGLE_ACTIVE_SESSION=1
 ```
 
@@ -77,7 +77,7 @@ POST /rokid/{session_id}/audio_chunk
 GET  /rokid/{session_id}/status
 ```
 
-For SDK frame/audio upload:
+For direct uploads, send the following JSON to `POST /rokid/stream/start`. Omitting `input_mode` defaults to `rokid_frame_audio`.
 
 ```json
 {
@@ -88,14 +88,6 @@ For SDK frame/audio upload:
     "glass_sn": "rokid_sn_001",
     "phone_model": "android"
   }
-}
-```
-
-The server forces:
-
-```json
-{
-  "input_mode": "rokid_frame_audio"
 }
 ```
 
@@ -162,7 +154,7 @@ POST /rokid/{session_id}/live/ingest/stop
 - Store `session_id` per browser tab/user/device.
 - Never depend on `/stream/active` in multi-session mode.
 - Use `/stream/*` URLs for phone/web streams.
-- Use `/rokid/*` URLs for Rokid Glass streams.
+- Use `/rokid/*` for glasses capture and status. Stop either stream with `POST /stream/{session_id}/end` and a JSON body of `{}`.
 - Always call ask/status APIs with the session owned by the current UI.
 - Optional but recommended: send `owner_id`, `device_id`, and `device_type` on start.
 

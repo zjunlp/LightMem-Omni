@@ -1,100 +1,16 @@
-# Frontend Update: Demo Mode Works With Normal Start API
+# Optional legacy demo playback
 
-This document explains the frontend changes needed after the backend update that lets demo mode work when the server is started with the normal API script.
+For this repository's saved-video UI, use [video uploads and replay](../../clients/web/README.md#saved-video-replay-and-upload). The following notes apply only to deployments that supply the separate `demo.api` module. It is not bundled here.
 
-## Summary
+## Check the deployment
 
-Previously, demo mode required the backend to be started with:
+Start the regular API with `bash scripts/start_api.sh` from `src/backend`. The [optional route loader](../api/em2mem/app_setup.py) attempts to import `demo.api` unless `EM2MEM_ENABLE_DEMO_ROUTES=0`. Check `/openapi.json` for `POST /demo/upload` before following these steps.
 
-```bash
-bash demo/start_demo_api.sh
-```
+## Legacy frontend flow
 
-Now demo routes are auto-registered when the normal API starts:
+### 1. Upload a video
 
-```bash
-bash scripts/start_api.sh
-```
-
-If the `demo/` directory exists and `EM2MEM_ENABLE_DEMO_ROUTES` is not disabled, `api.em2mem:app` now exposes:
-
-```http
-POST /demo/upload
-POST /demo/{session_id}/start
-POST /demo/{session_id}/tick
-POST /demo/{session_id}/pause
-POST /demo/{session_id}/stop
-GET  /demo/{session_id}/status
-GET  /demo/{session_id}/video
-GET  /demo/{session_id}/manifest
-```
-
-The old `demo/start_demo_api.sh` still works, but frontend should not require it.
-
-## Why The Previous Error Happened
-
-The frontend showed:
-
-```text
-Streaming answer ended before a done event was received.
-```
-
-The most likely cause was a backend/frontend mismatch:
-
-- Frontend selected demo mode.
-- Backend was started with `scripts/start_api.sh`.
-- Old `api.em2mem:app` did not expose `/demo/*`.
-- Demo upload/tick state was not correctly available.
-- The streaming ask request ended before the expected SSE `done` event.
-
-After this backend update, `scripts/start_api.sh` can serve both normal APIs and demo APIs.
-
-## Frontend Changes Required
-
-### 1. Do Not Depend On `demo/start_demo_api.sh`
-
-Frontend should only assume one backend base URL.
-
-For example:
-
-```ts
-const API_BASE_URL = "https://lightmem-omni.zjukg.cn";
-```
-
-Demo mode should call paths under the same base URL:
-
-```http
-POST {API_BASE_URL}/demo/upload
-POST {API_BASE_URL}/demo/{session_id}/tick
-POST {API_BASE_URL}/ask/{session_id}/stream
-```
-
-### 2. Demo Upload Must Use `/demo/upload`
-
-Request:
-
-```http
-POST /demo/upload
-Content-Type: multipart/form-data
-```
-
-Required form field:
-
-```text
-video=<uploaded video file>
-```
-
-Important: the field name is `video`, not `file`.
-
-Recommended fields:
-
-```text
-sample_fps=1
-auto_prepare=true
-enqueue_preprocess=false
-```
-
-Response example:
+Send `POST /demo/upload` as multipart form data. Use `video` for the file. Recommended options are `sample_fps=1`, `auto_prepare=true` and `enqueue_preprocess=false`. Save the session ID and URLs returned by the service.
 
 ```json
 {
@@ -110,25 +26,9 @@ Response example:
 }
 ```
 
-Frontend must store this `session_id`.
+### 2. Start playback
 
-### 3. Use Returned `video_url` On Main Screen
-
-After upload, return to the main interface and set the video element source to:
-
-```text
-video_url
-```
-
-If the backend returns a relative path, resolve it against the API base URL:
-
-```ts
-const videoSrc = new URL(video_url, API_BASE_URL).toString();
-```
-
-### 4. Main Start Button Must Start Demo Playback State
-
-When the user clicks the main Start button in demo mode:
+Set the player source to the returned `video_url`. For a path such as `/demo/demo_xxx/video` behind the same-origin `/api` proxy, prepend `/api` to keep the proxy prefix. When the user starts playback, send this request first.
 
 ```http
 POST /demo/{session_id}/start
@@ -142,28 +42,19 @@ Content-Type: application/json
 
 Then call `video.play()`.
 
-### 5. Send Demo Tick While Video Plays
+### 3. Synchronize the player before asking
 
-While the video is playing, send a tick every 500-1000 ms:
+Every 500–1,000 ms during playback and immediately before a question, post the player state to `tick_url`. Wait for the last update before asking about the current frame.
 
-```http
-POST /demo/{session_id}/tick
-Content-Type: application/json
-
-{
-  "current_time": video.currentTime,
-  "paused": false,
-  "playback_speed": video.playbackRate || 1
-}
+```js
+const body = JSON.stringify({
+  current_time: video.currentTime,
+  paused: video.paused,
+  playback_speed: video.playbackRate || 1
+})
 ```
 
-This writes the current video window into backend `M_cur`.
-
-### 6. Send One Tick Immediately Before Asking
-
-Before asking a current-frame question, call `/demo/{session_id}/tick` once with the latest `video.currentTime`.
-
-Then call:
+To ask about the current frame only, send a streaming request.
 
 ```http
 POST /ask/{session_id}/stream
@@ -180,96 +71,12 @@ Content-Type: application/json
 }
 ```
 
-### 7. SSE Handling Requirement
+### 4. Handle replies and errors
 
-The streaming answer UI must wait for a `done` SSE event.
+Follow the [streaming response contract](ask_streaming_frontend_contract.md). If the stream closes before `done`, reset the loading state and offer a retry.
 
-Expected events include:
-
-```text
-start
-delta
-evidence
-done
-error
-ping
-```
-
-If the stream closes before `done`, show a recoverable error and log:
-
-- HTTP status code
-- Raw response body if available
-- Last received SSE event
-- `session_id`
-- request payload
-
-Do not permanently disable the send button after this error. Reset the ask UI to an idle/retry state.
-
-### 8. Error Handling For Demo Mode
-
-Handle these cases clearly:
-
-- `404` on `/demo/upload`: backend did not load demo routes. Ask backend to restart normal API after the update.
-- `409 not_ready` on `/ask/{session_id}/stream`: frontend likely did not call `/demo/{session_id}/tick` before asking.
-- `500` on `/demo/upload`: video prepare failed. Show backend `message`.
-- Stream ended before `done`: show retry, re-enable send button, and log Network details.
-
-## Manual Test Checklist
-
-1. Start backend with normal script:
-
-```bash
-bash scripts/start_api.sh
-```
-
-2. Confirm:
-
-```http
-POST /demo/upload
-```
-
-does not return 404.
-
-3. Upload a short video using field name `video`.
-4. Use returned `video_url` in the main video player.
-5. Click Start and call `/demo/{session_id}/start`.
-6. Confirm `/demo/{session_id}/tick` is called while video plays.
-7. Before asking, call `/demo/{session_id}/tick` once.
-8. Ask with `/ask/{session_id}/stream`.
-9. Confirm frontend receives `done`.
-10. Confirm send button is usable again after success or failure.
-
-## Prompt For Frontend Agent
-
-Use this prompt to ask a frontend coding agent to implement the update:
-
-```text
-You are modifying the Em2Mem frontend demo mode.
-
-Backend update: demo routes are now auto-registered on the normal API app. The backend should be started with bash scripts/start_api.sh, and demo mode should use the same API base URL as normal modes. Do not require a separate demo backend process.
-
-Implement these frontend changes:
-
-1. In demo mode, upload videos to POST /demo/upload using multipart/form-data with field name "video". Do not use the old /upload_video field name "file".
-2. Store the returned session_id, video_url, start_url, tick_url, and ask_stream_url.
-3. After upload, return to the main screen and set the video player source to video_url resolved against the API base URL.
-4. When the main Start button is clicked in demo mode, call POST /demo/{session_id}/start with {"current_time":0,"playback_speed":1}, then play the video.
-5. While the video plays, call POST /demo/{session_id}/tick every 500-1000 ms with current_time=video.currentTime, paused=false, and playback_speed=video.playbackRate || 1.
-6. Immediately before sending any current-frame question, call /demo/{session_id}/tick once with the latest video.currentTime.
-7. Ask with POST /ask/{session_id}/stream and payload:
-   {
-     "question": userQuestion,
-     "response_mode": "stream",
-     "memory_mode": "auto",
-     "use_current": true,
-     "use_short_term": false,
-     "use_long_term": false,
-     "use_image_evidence": true
-   }
-8. Fix SSE handling so the UI waits for the done event, handles error events, and re-enables the send button if the stream closes before done.
-9. If the stream closes before done, log HTTP status, raw body if available, last SSE event, session_id, and request payload. Show a retryable error instead of leaving the UI stuck.
-10. Add a manual test path: start normal backend with scripts/start_api.sh, upload a demo video, start playback, tick, ask "现在画面里有什么？", and confirm a done event is received.
-
-Keep existing non-demo phone/Rokid flows working. Only change demo-mode routing and SSE recovery behavior.
-```
-
+| Response | Check |
+| --- | --- |
+| `404` during upload | Confirm the optional module and routes are installed. |
+| `409 not_ready` when asking | Check that the latest tick completed for this session. |
+| `500` during upload | Check the backend message for a video preparation error. |

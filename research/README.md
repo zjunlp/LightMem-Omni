@@ -33,7 +33,7 @@ This page gathers the academic and research content behind **LightMem-Omni** (fo
 <summary><b>📑 Contents</b></summary>
 <ul>
   <li><a href="#architecture">🏗️ How It Works &amp; Core Innovations</a></li>
-  <li><a href="#platform">🧩 Refactored Pluggable Platform Architecture</a></li>
+  <li><a href="#platform">🧩 Platform Architecture</a></li>
   <li><a href="#results">📊 Experimental Results</a></li>
   <li><a href="#comparison">🆚 How It Compares</a></li>
   <li><a href="#reproduction">🔁 Offline Benchmark Reproduction</a></li>
@@ -63,40 +63,37 @@ Browser (web) ────┘                 current  short   long
 | **`M_st`** short-term memory | Recent micro-events, actions, and conversations | "What did she just tell me?" |
 | **`M_lt`** long-term memory | Consolidated episodes, routines, preferences, semantic facts | "What do I usually do on Fridays?" |
 
-The backend divides each session into short event anchors and stores multimodal evidence per anchor. The long-term tier (`M_lt`) is built by **EM²Mem**, our event-centric multimodal memory framework (EMNLP 2026 Findings, [arXiv:2609.00551](https://arxiv.org/abs/2609.00551)): events are the retrieval unit, and episodic and semantic graphs link them across a session. At query time the system retrieves aligned event-level evidence — captions, transcripts, frames, timestamps — instead of reconstructing context at inference.
+**EM²Mem** builds long-term memory around events. Each 30-second unit keeps descriptions, transcripts, keyframes and timestamps together. Episodic and semantic graphs link events so a query can retrieve the supporting evidence directly.
 
 <div align="center">
   <img src="../figs/em2mem_architecture.png" width="100%" alt="EM²Mem architecture: event-centric memory schema, event-linked graph construction, and lightweight retrieval">
 </div>
 
-*EM²Mem in one picture. A video is segmented into 30-second event anchors, and each anchor becomes a memory cell holding dense captions, transcripts, keyframes, and metadata. Episodic and semantic graphs link those cells, and retrieval reads grounded evidence from them instead of re-aligning raw fragments at query time.*
-
 ---
 
 <div id="platform"></div>
 
-## 🧩 Refactored Pluggable Platform Architecture
+## 🧩 Platform Architecture
 
-Our architectural refactor turns LightMem-Omni from a single-pipeline memory app into a modular, pluggable multimodal agent platform:
+To compare two methods, reuse a recorded clip in Playground and create a session for each Harness. Keep the model and sampling settings fixed when both support them.
 
 ```text
 Clients (Rokid Glasses / Web / Video / CUA MCP)
     ─► Unified Protocols & Ingress   (src/protocols/, ingress/)
     ─► Session Services & Registries (services/, registries/, configs/)
-    ─► Pluggable Agent Harness       (em2mem_online | api_stream | external entry-point plugins)
+    ─► Pluggable Agent Harness       (em2mem_online | streamharness | api_stream | external entry-point plugins)
     ─► Model Backbones               (OpenAI-compatible VLMs / local vLLM / Gemini Live)
     ─► Unified Events & Memory Workspace
 ```
 
-- **Reproduce & integrate other papers without rebuilding an app:** implement the Python `Harness` contract ([`src/backend/contracts/harness.py`](../src/backend/contracts/harness.py)), or register an external package via `[project.entry-points."lightmem_omni.harnesses"]`, to reuse live camera/glasses capture, video replay, unified observation ingress, SSE/WebSocket streaming, and the memory UI directly.
-- **Fair, side-by-side evaluation in Playground:** independently select **Agent Harness**, **Input Source**, and **Model** on the exact same video or live feed, while the UI dynamically adapts controls and capability badges from `GET /v2/capabilities`.
-- **Config-driven model & profile registry:** register new OpenAI-compatible VLMs, local vLLM servers, or native streaming models in [`configs/models/default_models.yaml`](../configs/models/default_models.yaml) and [`configs/profiles/`](../configs/profiles/) without changing routing or frontend code.
+- To add a memory method, implement the [Harness interface](../src/backend/contracts/harness.py) and register its factory. External packages can use the `lightmem_omni.harnesses` entry point.
+- For a model using an existing protocol, update the [model registry](../configs/models/default_models.yaml) and optional [profiles](../configs/profiles/). A new protocol also needs a backend adapter.
 
 <div align="center">
   <img src="../figs/web_playground.jpg" width="95%" alt="LightMem-Omni Playground UI with independent Agent Harness, Input Source, and Model selectors plus dynamic capability badges">
 </div>
 
-*The Playground workspace: switch Agent Harness, Input Source, and Model independently on the same video or live stream, with dynamic capability badges (`Visual understanding`, `Memory QA`, `Event retrieval`, `Memory editing`) driven by the selected backend.*
+*Available inputs, models and memory controls follow `GET /v2/capabilities`.*
 
 See [`src/backend/docs/platform_v2.md`](../src/backend/docs/platform_v2.md) for the full extension contract, plugin entry-points, and API reference.
 
@@ -109,7 +106,7 @@ See [`src/backend/docs/platform_v2.md`](../src/backend/docs/platform_v2.md) for 
 ### End-to-end system — LightMem-Omni (LightMem-Ego)
 
 > [!NOTE]
-> These numbers come from a small, intentionally balanced set — **27 queries (nine per scenario) over five everyday-life videos, about 45.7 minutes of footage** — collected with the **phone and glasses client profiles used in the paper**. In the open-source release the phone client is the web frontend running in a **mobile browser**, capturing from the phone's own camera and microphone — a native app is on the [roadmap](../README.md#roadmap). It measures the current prototype rather than a public leaderboard. Reported in the [LightMem-Ego paper](https://arxiv.org/abs/2607.11487).
+> These numbers come from a small, intentionally balanced set — **27 queries (nine per scenario) over five everyday-life videos, about 45.7 minutes of footage** — collected with the **phone and glasses client profiles used in the paper**. In the open-source release the phone client is the web frontend running in a **mobile browser**, capturing from the phone's own camera and microphone. It measures the current prototype rather than a public leaderboard. Reported in the [LightMem-Ego paper](https://arxiv.org/abs/2607.11487).
 
 **Retrieval accuracy** — Recall@k over the retrieved memory entries, with MRR for the first relevant hit:
 

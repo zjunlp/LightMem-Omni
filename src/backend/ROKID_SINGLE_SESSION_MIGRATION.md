@@ -9,15 +9,18 @@
 - evidence、caption 和 episodic 条目根据相对时间记录所属 DAY。
 - 不再创建 child session，不再产生或消费 DAY merge task。
 
-相关源码已直接包含在本仓库中，不需要额外应用补丁。
+在 `src/backend` 目录下执行下列命令。请先[创建 Python 环境](../../deploy/SOURCE_zh.md)并安装开发依赖。
 
 ## 验证
 
 ```bash
-PYTHONPATH=. .venv/bin/python -c "from online_pipeline.rokid_day import enrich_start_response_for_single_session_day, reserve_single_session_day_run, single_session_metadata_patch, update_single_session_metadata; print('single-session imports ok')"
-PYTHONPATH=. .venv/bin/pytest -q
-python -m py_compile api/em2mem/__init__.py harnesses/em2mem_online/streaming/pipeline/rokid_day.py harnesses/em2mem_online/query/query_engine.py
-bash -n scripts/cleanup_session.sh scripts/start_online_all_workers.sh scripts/stop_server_and_workers.sh
+.venv/bin/python -m pip install -e ".[dev]"
+PYTHONPATH=. .venv/bin/python -c "from harnesses.em2mem_online.streaming.pipeline.rokid_day import enrich_start_response_for_single_session_day, reserve_single_session_day_run, single_session_metadata_patch, update_single_session_metadata; print('single-session imports ok')"
+PYTHONPATH=. .venv/bin/python -m pytest -q tests
+.venv/bin/python -m py_compile api/em2mem/__init__.py harnesses/em2mem_online/streaming/pipeline/rokid_day.py harnesses/em2mem_online/query/query_engine.py
+for script in scripts/cleanup_session.sh scripts/start_online_all_workers.sh scripts/stop_server_and_workers.sh; do
+  bash -n "$script" || break
+done
 ```
 
 ## 重启服务
@@ -33,14 +36,14 @@ bash scripts/stop_server_and_workers.sh
 重启后检查：
 
 ```bash
-ps -ef | grep -E 'online_rokid_day_merge_worker|uvicorn.*api_server'
+pgrep -af '[o]nline_rokid_day_merge_worker|[u]vicorn.*main:app'
 ```
 
 输出中不应再有 `online_rokid_day_merge_worker.py`。
 
 ## 客户端调用约定
 
-第一次开始采集时可以不传 `session_id`，服务端返回一个新的 `session_id` 和 DAY1 上下文。后续 DAY 必须复用该 `session_id`，同时提供新的 `run_id`：
+调用 [`POST /rokid/stream/start`](docs/online_stream_api_contract.md) 时，首次采集可以不传 `session_id`，服务端返回一个新的 `session_id` 和 DAY1 上下文。后续 DAY 必须复用该 `session_id`，同时提供新的 `run_id`：
 
 ```json
 {

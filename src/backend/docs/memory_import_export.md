@@ -61,6 +61,10 @@ and `Cache-Control: no-store`. Structured errors use
 
 ## Verification
 
+From the repository root, use the [backend environment](../../../deploy/SOURCE.md) with the development dependencies installed.
+
 ```bash
+cd src/backend
+.venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m pytest tests/test_memory_transfer.py tests/test_memory_editor_connection.py tests/test_video_uploads.py -q
 ```

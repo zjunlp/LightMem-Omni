@@ -13,7 +13,7 @@
 
 # 👓 Scenario Guide: Rokid AI Glasses
 
-The **Rokid AI Glasses** client brings always-on, hands-free egocentric memory to wearable hardware. It captures first-person camera frames and microphone audio directly on the glasses via standard Android APIs (`CameraX`, `AudioRecord`, Jetpack Compose), uploads them to a LightMem-Omni backend over HTTP, and displays memory-grounded answers on the glasses HUD. When speaking isn't convenient, you can join the exact same live session from the web UI and ask typed questions instead.
+Ask a preset or voice question on the glasses, or type in the browser while the glasses capture video frames and audio. Both use the same session.
 
 <table align="center">
   <tr>
@@ -36,8 +36,7 @@ The **Rokid AI Glasses** client brings always-on, hands-free egocentric memory t
 
 ## 📦 Install & Connect to a Backend
 
-> [!NOTE]
-> Make sure your backend is running first if you plan to self-host — see the main [Quick Start](../../README.md#quick-start).
+Use the released APK for the hosted demo. For your own server, [start the backend](../../README.md#quick-start) and build from source.
 
 ### Option 1 — Try our hosted demo server (prebuilt APK)
 
@@ -55,7 +54,7 @@ adb install -r app-release.apk
 
 Requires a JDK compatible with the project's Android Gradle Plugin and the Android SDK (or Android Studio).
 
-1. Edit `API_BASE_URL` in [`LightMemOmniConfig.kt`](../../src/clients/glasses/rokid/app/src/main/java/cn/zjukg/lightmem/glass/lightmem_omni/LightMemOmniConfig.kt) to point to your self-hosted backend URL.
+1. Edit `API_BASE_URL` in [`LightMemOmniConfig.kt`](../../src/clients/glasses/rokid/app/src/main/java/cn/zjukg/lightmem/glass/lightmem_omni/LightMemOmniConfig.kt) to use an HTTPS address reachable from the glasses. With the [web proxy](../../src/clients/web/deploy/README.md#https-requirement), use `https://your-domain.example.com/api` with your domain. Check `/api/ping` on that domain first.
 2. Build and install the debug APK:
 
 ```bash
@@ -80,7 +79,7 @@ Launch the app from the glasses launcher or over ADB (`adb shell monkey -p cn.zj
 | Physical temple button (running) | Start recording a voice question; press again to stop and submit it. |
 
 > [!TIP]
-> **Web companion mode:** Open the web page (e.g., `http://localhost:8080/#/devices` or `/#/collect`) and select **Rokid** mode *(not **Rokid RTMP**, which is reserved for testing other functions)* to join the same live session running on the glasses and type questions instead of speaking.
+> **Web companion mode** · Start capture on the glasses. Open `/#/collect` on the web UI connected to the same backend, select **Rokid Glass**, and start to join the session and type questions. From `/#/devices`, click **Collect & Ask** first. For voice questions, [enable speech recognition](../../deploy/DOCKER.md#asr) after the quick start.
 
 ## 🔗 Related Files & Docs
 

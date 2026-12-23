@@ -1,95 +1,36 @@
 # Online Stream API Contract
 
-This contract covers backend realtime stream inputs. All realtime frame/audio inputs converge on the same backend adapters:
+Use these endpoints for the browser capture page and the [Rokid Android client](../../clients/glasses/rokid/README.md). For Playground sessions use the [v2 API](platform_v2.md#minimal-request-flow).
 
-- frame input -> `ingest_frame(...)` -> `M_cur` / `M_st`
-- audio input -> `ingest_audio_chunk(...)` -> rolling ASR window queue -> transcript backfill
-- query -> existing router / retriever / evidence / answer path
+| Start endpoint | Accepted `input_mode` | HTTP frame and audio prefix |
+| --- | --- | --- |
+| `POST /stream/start` | `frame_audio_stream` (alias `frame_stream`), `chunk`, `live_pusher_rtmp`, `web_webrtc_whip` | `/stream/{session_id}` |
+| `POST /rokid/stream/start` | `rokid_frame_audio`, `rokid_live_rtmp` | `/rokid/{session_id}` |
 
-## Supported Input Modes
-
-`POST /stream/start` accepts:
-
-- `chunk`
-- `frame_audio_stream`
-- `frame_stream` alias for `frame_audio_stream`
-- `live_pusher_rtmp`
-- `web_webrtc_whip`
-- `rokid_frame_audio`
-
-`rokid_frame_audio` is a backend adapter for Rokid Glass connector uploads. The backend does not call the Rokid SDK. The SDK runs on the glasses or an Android phone connector, captures camera/audio, and uploads normalized frame/audio payloads to the existing HTTP endpoints.
+For ordinary HTTP capture, follow the [curl examples](../README.md#api-examples). Sending a Rokid mode to `/stream/start` returns an error.
 
 ## Rokid Start
 
-Request:
+The Android app captures frames and audio with CameraX and AudioRecord. Direct HTTP uploads require neither SRS nor a vendor SDK on the backend. To test the same API from Bash, start the backend and workers, then run the following command.
 
-```json
-{
-  "input_mode": "rokid_frame_audio",
-  "metadata": {
-    "source": "rokid_glass",
-    "device_type": "rokid",
-    "transport": "phone_sdk",
-    "sdk": "rokid",
-    "sdk_version": "...",
-    "device_id": "...",
-    "glass_sn": "...",
-    "phone_model": "..."
-  }
-}
+```bash
+SESSION_ID=$(curl -fsS http://127.0.0.1:8000/rokid/stream/start \
+  -H 'Content-Type: application/json' \
+  -d '{"input_mode":"rokid_frame_audio"}' | python -c 'import sys,json; print(json.load(sys.stdin)["session_id"])')
+echo "$SESSION_ID"
 ```
 
-Response includes the normal stream fields plus:
-
-```json
-{
-  "status": "stream_started",
-  "input_mode": "rokid_frame_audio",
-  "session_id": "...",
-  "stream_id": "...",
-  "frame_upload_url": "/stream/<sid>/frame",
-  "audio_upload_url": "/stream/<sid>/audio_chunk",
-  "rokid": {
-    "enabled": true,
-    "adapter": "phone_sdk_connector",
-    "expected_video": {
-      "preferred_format": "jpeg",
-      "accepted_formats": ["jpg", "jpeg", "png", "webp"],
-      "optional_raw_formats": ["nv21"],
-      "recommended_fps": 1,
-      "recommended_width": 640,
-      "recommended_quality": 75
-    },
-    "expected_audio": {
-      "preferred_format": "wav",
-      "accepted_formats": ["wav", "pcm", "aac", "m4a", "mp3"],
-      "recommended_chunk_ms": 1000,
-      "asr_window_ms": 3000
-    },
-    "timestamp": {
-      "required": "relative_ts_ms",
-      "recommended_clock": "android_elapsed_realtime"
-    }
-  },
-  "can_ask": false
-}
-```
-
-The session structure is the same lightweight realtime frame/audio stream structure. `rokid_frame_audio` does not start live ingest, does not depend on SRS/WebRTC/RTMP, and does not create a Rokid-specific memory, ASR, or query path.
+Use the returned `session_id` for uploads. Clients can also read `frame_upload_url` and `audio_upload_url` from the response. Replace the file paths below and choose either WAV or PCM for each audio chunk.
 
 ## Rokid Frame Upload
 
-Endpoint:
-
-```bash
-POST /stream/<session_id>/frame
-```
+`POST /rokid/{session_id}/frame`
 
 Multipart fields:
 
 - `frame`: required file field
 - `frame_index`: required integer; gaps are allowed
-- `relative_ts_ms`: strongly required; if omitted, the backend falls back to server receive elapsed time and records a warning
+- `relative_ts_ms`: recommended for alignment (see [Timeline](#timeline-contract))
 - `client_ts_ms`: optional wall-clock client timestamp
 - `device_ts_ms` or `source_ts_ms`: optional device timestamp
 - `format`: `jpg`, `jpeg`, `png`, `webp`; `nv21` returns a clear unsupported raw-frame error
@@ -99,7 +40,7 @@ Multipart fields:
 Example:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/stream/$SESSION_ID/frame \
+curl -X POST http://127.0.0.1:8000/rokid/$SESSION_ID/frame \
   -F "frame=@/path/to/frame_001.jpg" \
   -F "frame_index=1" \
   -F "relative_ts_ms=1000" \
@@ -108,25 +49,17 @@ curl -X POST http://127.0.0.1:8000/stream/$SESSION_ID/frame \
   -F "source=rokid_sdk_video"
 ```
 
-First version recommendation: convert Rokid SDK `NV21` frames to JPEG/WebP in the Android connector before upload. Backend raw `NV21` upload is optional and currently returns:
-
-```text
-raw nv21 upload is not enabled; please convert to jpeg on Rokid Connector
-```
+Convert raw NV21 frames to JPEG or WebP before uploading. The server rejects raw NV21.
 
 ## Rokid Audio Upload
 
-Endpoint:
-
-```bash
-POST /stream/<session_id>/audio_chunk
-```
+`POST /rokid/{session_id}/audio_chunk`
 
 Multipart fields:
 
 - `audio`: required file field
 - `audio_index`: required integer; gaps are allowed
-- `relative_ts_ms`: strongly required; if omitted, the backend falls back to server receive elapsed time and records a warning
+- `relative_ts_ms`: recommended for alignment (see [Timeline](#timeline-contract))
 - `duration_ms`: recommended
 - `format`: `wav`, `pcm`, `aac`, `m4a`, or `mp3`
 - `sample_rate`: recommended, required for raw PCM
@@ -138,7 +71,7 @@ Multipart fields:
 Example WAV upload:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/stream/$SESSION_ID/audio_chunk \
+curl -X POST http://127.0.0.1:8000/rokid/$SESSION_ID/audio_chunk \
   -F "audio=@/path/to/audio_001.wav" \
   -F "audio_index=1" \
   -F "relative_ts_ms=1000" \
@@ -152,7 +85,7 @@ curl -X POST http://127.0.0.1:8000/stream/$SESSION_ID/audio_chunk \
 Example raw PCM upload:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/stream/$SESSION_ID/audio_chunk \
+curl -X POST http://127.0.0.1:8000/rokid/$SESSION_ID/audio_chunk \
   -F "audio=@/path/to/audio_001.pcm" \
   -F "audio_index=1" \
   -F "relative_ts_ms=1000" \
@@ -165,22 +98,22 @@ curl -X POST http://127.0.0.1:8000/stream/$SESSION_ID/audio_chunk \
   -F "source=rokid_sdk_audio"
 ```
 
-The backend wraps supported raw `pcm_s16le` into WAV before registering the chunk. First version recommendation remains: send WAV 16 kHz mono from the connector.
+Prefer 16 kHz mono WAV. The backend wraps `pcm_s16le` in WAV and buffers short slices in `stream/audio_buffer_index.json`. When ASR is enabled, the `stream_asr` worker transcribes grouped windows asynchronously.
 
-Audio chunks from `frame_audio_stream`, Rokid direct upload, WebRTC/WHIP, and RTMP live ingest are accepted as short slices. ASR does not transcribe every short slice directly in the upload or ingest request path. The backend buffers accepted short chunks in `stream/audio_buffer_index.json` and queues rolling ASR windows through the existing `stream_asr` worker path.
+### ASR window sizes
 
-Default rolling ASR window settings target about 3 seconds:
+The [source template](../.env.example) configures five-second windows. When a variable is absent the [audio pipeline](../harnesses/em2mem_online/streaming/pipeline/audio_stream.py) uses its fallback value.
 
-```bash
-EM2MEM_AUDIO_ASR_WINDOW_MS=3000
-EM2MEM_AUDIO_ASR_HOP_MS=3000
-EM2MEM_AUDIO_ASR_MIN_WINDOW_MS=2000
-EM2MEM_AUDIO_ASR_FLUSH_MIN_MS=1000
-EM2MEM_AUDIO_ASR_MAX_WINDOW_MS=4000
-EM2MEM_AUDIO_ASR_MAX_PENDING_WINDOWS=5
-```
+| Variable | Source template | Fallback |
+| --- | ---: | ---: |
+| `EM2MEM_AUDIO_ASR_WINDOW_MS` | 5000 | 3000 |
+| `EM2MEM_AUDIO_ASR_HOP_MS` | 5000 | 3000 |
+| `EM2MEM_AUDIO_ASR_MIN_WINDOW_MS` | 4500 | 2000 |
+| `EM2MEM_AUDIO_ASR_FLUSH_MIN_MS` | 2000 | 1000 |
+| `EM2MEM_AUDIO_ASR_MAX_WINDOW_MS` | 7000 | 4000 |
+| `EM2MEM_AUDIO_ASR_MAX_PENDING_WINDOWS` | 3 | 5 |
 
-Normal windows are non-overlapping and roughly 2-4 seconds depending on chunk boundaries. A final stream stop can flush a tail window when at least 1 second of audio remains.
+At stream end, the remaining audio is queued if it reaches the flush minimum.
 
 `stream/audio_chunks/` and `stream/audio_asr/windows/` are not one-to-one:
 
@@ -199,28 +132,11 @@ relative_ts_ms = SystemClock.elapsedRealtime() - streamStartElapsedMs
 
 `relative_ts_ms` is written into frame state, audio buffer state, ASR windows, current memory, and short-term frame events. If a timestamp is missing, the backend falls back to server receive elapsed time, clamps through existing monotonic stream logic, records a warning, and keeps accepting future media.
 
-## Status
+## Status and stop
 
-`GET /stream/<session_id>/status` includes the normal status plus `rokid` for Rokid sessions:
+Read `rokid.frames_received`, `rokid.audio_chunks_received`, timestamps and warnings to check ingestion. The status request is read-only. Both session types use the same stop endpoint. Pass an empty JSON object to use the defaults.
 
-```json
-{
-  "rokid": {
-    "enabled": true,
-    "input_mode": "rokid_frame_audio",
-    "device_type": "rokid",
-    "transport": "phone_sdk",
-    "video_source": "rokid_sdk_video",
-    "audio_source": "rokid_sdk_audio",
-    "frames_received": 12,
-    "audio_chunks_received": 8,
-    "latest_frame_relative_ts_ms": 12000,
-    "latest_audio_relative_ts_ms": 11500,
-    "audio_asr_window_ms": 3000,
-    "timestamp_mode": "connector_relative_ts_ms",
-    "warnings": []
-  }
-}
+```bash
+curl -fsS "http://127.0.0.1:8000/rokid/$SESSION_ID/status"
+curl -fsS "http://127.0.0.1:8000/stream/$SESSION_ID/end" -H 'Content-Type: application/json' -d '{}'
 ```
-
-Status is read-only. It reads state files and does not trigger ASR, query, or heavy media probing.
