@@ -89,8 +89,9 @@ Jump directly to the guide you need:
 Text memory systems only know what you typed, live assistants only see the current frame, and video tools only let you search afterwards. **LightMem-Omni** turns continuous multimodal streams (video, audio, screen actions, and sensor context) into structured, queryable memory across devices and agents:
 
 - **Three-tier memory (`M_cur → M_st → M_lt`)** — combines rolling *current* context, *short-term* 30-second micro-events, and consolidated *long-term* episodic & semantic graphs (routines, facts, and preferences).
-- **Aligned multimodal timeline & verifiable evidence** — keeps frames, transcripts, and metadata on one timeline so every answer returns timestamps and visual evidence you can check against the source.
-- **One memory platform across scenarios** — decouples input sources, agent harnesses, and model backbones so the same backend serves wearables, desktop agents, vehicles, cameras, and recorded video archives.
+- **Aligned multimodal timeline & verifiable evidence** — keeps frames, transcripts, and metadata on one multi-session timeline so every answer returns timestamps and visual evidence you can verify against the source.
+- **Inspectable, editable memory workspace** — explore episodic and semantic graphs visually, correct event descriptions with versioning and rollback, and transfer text memories via JSON/TXT (see [Memory Workspace](docs/memory_workspace.md)).
+- **One pluggable platform for products & research** — decouples input sources, agent harnesses, and model backbones so one backend serves wearables, desktop agents, vehicles, and cameras, while researchers can plug in or compare new memory algorithms without rebuilding capture or UI.
 - **Self-hostable & privacy-first** — media and memories stay in local directories, with optional local models for embeddings, visual retrieval, ASR, and answering. See [How It Compares](research/README.md#comparison).
 
 ### Application Scenarios & What You Can Ask
