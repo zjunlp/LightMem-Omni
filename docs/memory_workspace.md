@@ -37,7 +37,7 @@ The first question submits the sample note and current frame. `mock-vlm` matches
 | Browse four clips or simulate a drive | `/#/scenarios` |
 | Set up glasses or browser capture | `/#/devices` · [Rokid guide](scenarios/glasses.md) |
 | Capture live input and ask about it | `/#/collect` |
-| Upload or replay a video and check the evidence | `/history-demo/` · [Start the full stack](../README.md#quick-start) |
+| Upload or replay a video and check the evidence | `/history-demo/` · [Video Upload & Replay Guide](video_replay.md) |
 | Find active Playground sessions and archives together | `/#/memory` |
 | Browse archived graphs, edit events or transfer records | `/memories/` |
 

@@ -139,6 +139,8 @@ EM2MEM_XFYUN_API_KEY=your-api-key
 EM2MEM_XFYUN_API_SECRET=your-api-secret
 ```
 
+<a id="live-ingest"></a>
+
 仅 RTMP 或 WebRTC 推流需要 SRS。浏览器逐帧采集和默认眼镜客户端通过 HTTP 上传。
 
 `live` 配置只额外启动 SRS。在 `.env` 中还需按协议开启 `EM2MEM_LIVE_RTMP_ENABLED=1` 或 `EM2MEM_WEBRTC_WHIP_ENABLED=1`，将对应的 `_DOMAIN` 设为推流端能访问的主机名。使用内置 SRS 时设置 `EM2MEM_LIVE_RTMP_INTERNAL_PULL_BASE=rtmp://srs/live`。完整字段见[后端模板](../src/backend/.env.example)。

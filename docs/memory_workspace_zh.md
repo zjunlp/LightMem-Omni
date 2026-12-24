@@ -37,7 +37,7 @@ docker compose up --build backend-api frontend
 | 浏览四段实录或模拟驾驶 | `/#/scenarios` |
 | 连接眼镜或了解浏览器采集 | `/#/devices` · [Rokid 指南](scenarios/glasses_zh.md) |
 | 实时采集并提问 | `/#/collect` |
-| 上传、回放视频并核对证据 | `/history-demo/` · [启动完整服务](../README_zh.md#quick-start) |
+| 上传、回放视频并核对证据 | `/history-demo/` · [上传视频与回放教程](video_replay_zh.md) |
 | 同时查看活跃的 Playground 会话和历史归档 | `/#/memory` |
 | 查看归档图谱、修改事件、导入导出记忆 | `/memories/` |
 

@@ -6,7 +6,7 @@
 </div>
 
 <p align="center">
-  <b>An open-source, self-hostable multimodal memory system for smart glasses, phones, and desktop agents (via MCP).</b>
+  <b>Open-source, self-hostable multimodal memory for anything with eyes and ears — smart glasses, desktop agents, and beyond.</b>
 </p>
 
 <p align="center">
@@ -19,12 +19,11 @@
 </p>
 
 <p align="center">
+  <a href="#documentation"><b>📚 Navigation</b></a> &nbsp;·&nbsp;
+  <a href="#scenarios"><b>🌍 Scenarios</b></a> &nbsp;·&nbsp;
+  <a href="#demo"><b>🎬 Demo</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>🚀 Quick Start</b></a> &nbsp;·&nbsp;
-  <a href="#documentation"><b>📚 Documentation</b></a> &nbsp;·&nbsp;
-  <a href="src/mcp/README.md#quick-start"><b>🔌 CUA MCP Server</b></a> &nbsp;·&nbsp;
-  <a href="research/README.md"><b>🔬 Research &amp; Results</b></a> &nbsp;·&nbsp;
-  <a href="https://www.youtube.com/watch?v=BZuIxn00xlc"><b>🎬 Watch the Demo</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/zjunlp/LightMem-Omni/releases/download/v1.0.0/app-release.apk"><b>📱 Glasses demo APK</b></a>
+  <a href="research/README.md"><b>🔬 Research &amp; Results</b></a>
 </p>
 
 <p align="center">
@@ -42,33 +41,77 @@
 </p>
 
 <p align="center">
-  <b>LightMem-Omni</b> (formerly <b>LightMem-Ego</b>) is the end-to-end system; its long-term tier (<code>M_lt</code>) is powered by <a href="https://arxiv.org/abs/2609.00551"><b>EM²Mem</b></a> (EMNLP 2026 Findings), part of the ZJUNLP <a href="https://github.com/zjunlp/LightMem">LightMem</a> project family.
+  Evolved from <b>LightMem-Ego</b> within the ZJUNLP <a href="https://github.com/zjunlp/LightMem">LightMem</a> family, <b>LightMem-Omni</b> powers its long-term memory (<code>M_lt</code>) with <a href="https://arxiv.org/abs/2609.00551"><b>EM²Mem</b></a> (EMNLP 2026 Findings).
 </p>
 
 ---
 
-<div id="news"></div>
+<a id="documentation"></a>
 
-## 📢 News
+## 📚 Documentation & File Navigation
 
-- **[2026-12]** 🔌 **CUA MCP Server** — adds persistent, visually verifiable cross-task long-term memory for desktop Computer-Using Agents. See the [MCP guide](src/mcp/README.md).
-- **[2026-12]** 🧩 **Modular Platform Refactor** — refactors the system into a pluggable multi-harness platform with a redesigned Web **Playground** where you can switch agent harnesses, input sources, and models independently. See the [platform guide](src/backend/docs/platform_v2.md).
-- **[2026-11]** 🎉🎉🎉 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://arxiv.org/abs/2607.11487) has been accepted to **AAAI 2027 Demo**!
-- **[2026-11]** 🖥️ The web workspace adds **saved-video replay and uploads**, a standalone **memory browser**, administrator-gated **editing**, and JSON/TXT **memory import** and JSON **export**. Online **memory updates** refine retrieval, timestamped **evidence selection**, and versioned publication. See the [Memory Workspace guide](docs/memory_workspace.md), [frontend guide](src/clients/web/README.md), and [backend update notes](src/backend/docs/online_memory_upgrade.md).
-- **[2026-09]** ✨ **Multi-session** support, online memory **editing**, and streaming answers land in the backend and web UI.
-- **[2026-08]** 🎉🎉🎉 [**EM²Mem: Event-Centric Multimodal Memory for Large Language Models**](https://arxiv.org/abs/2609.00551) — the long-term memory engine behind this backend — has been accepted to **EMNLP 2026 Findings**!
-- **[2026-07-13]** 📄 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://arxiv.org/abs/2607.11487) is released on arXiv.
-- **[2026-07]** 📦 **v1.0.0 released** — [download the Rokid AI Glass APK](https://github.com/zjunlp/LightMem-Omni/releases/tag/v1.0.0) and reproduce the full stack with [Docker](deploy/DOCKER.md).
-- **[2026-05]** 🎉 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://github.com/zjunlp/LightMem-Omni) is open-sourced.
+Jump directly to the guide you need:
+
+| Topic | Guides | What's inside |
+| :--- | :--- | :--- |
+| **Quick Start & Deployment** | [Docker Quick Start](#quick-start) · [Docker Full Guide](deploy/DOCKER.md) · [Run from Source & Pitfalls](deploy/SOURCE.md) | Minimal Docker stack, source setup, GPU retrieval, ASR, local Qwen3.5, and troubleshooting |
+| **Video Replay & Memory UI** | [Video Upload & Replay](docs/video_replay.md) · [Memory Workspace](docs/memory_workspace.md) · [Import / Export](src/backend/docs/memory_import_export.md) | Upload videos to build memory & replay, inspect episodic/semantic graphs, edit with rollback, JSON/TXT transfer |
+| **Application Scenarios** | [Rokid AI Glasses](docs/scenarios/glasses.md) · [Desktop Agents (CUA / MCP)](docs/scenarios/cua.md) · [Smart Vehicle / Cockpit](docs/scenarios/automotive.md) · [Surveillance Cameras](docs/scenarios/surveillance.md) | Per-scenario demos, setup guides, hardware/client usage, and integration workflows |
+| **Research & Benchmarks** | [Research Overview](research/README.md) · [EM²Mem](research/em2mem/README.md) · [StreamHarness](research/streamharness/README.md) | System architecture, experimental results, comparison table, and benchmark reproduction |
+| **Developer Docs** | [Platform & Harnesses](src/backend/docs/platform_v2.md) · [Backend](src/backend/README.md) · [Web Frontend](src/clients/web/README.md) · [MCP Server](src/mcp/README.md) · [Protocols](src/protocols/README.md) | Unified v2 session API, pluggable harnesses, backend/frontend config, MCP tools, and schemas |
+
+<div id="repository-layout"></div>
+
+<details>
+<summary><b>📦 Repository Layout</b></summary>
+
+| Path | What's inside | Docs |
+| :--- | :--- | :--- |
+| [`docs/`](docs/) | Feature & per-scenario guides (Video Replay, Memory Workspace, Glasses, CUA, Automotive, Surveillance) | [Video Replay](docs/video_replay.md) · [Memory Workspace](docs/memory_workspace.md) · [Scenarios](docs/scenarios/) |
+| [`deploy/`](deploy/), [`compose.yaml`](compose.yaml) | Docker Compose stack, `.env` template, Docker & Source deployment guides | [DOCKER.md](deploy/DOCKER.md) · [SOURCE.md](deploy/SOURCE.md) |
+| [`src/backend/`](src/backend/) | Modular FastAPI platform service and EM²Mem Online workers | [README](src/backend/README.md) · [Platform Guide](src/backend/docs/platform_v2.md) |
+| [`src/clients/web/`](src/clients/web/) | Web platform UI (Home, Playground, Memory Studio, Scenarios, Devices, Video Replay, Graphs) | [README](src/clients/web/README.md) |
+| [`src/clients/glasses/rokid/`](src/clients/glasses/rokid/) | Android app for Rokid AI Glasses (Kotlin, Jetpack Compose, CameraX) | [README](src/clients/glasses/rokid/README.md) |
+| [`src/mcp/`](src/mcp/) | CUA MCP server (`lightmem_mcp`), `DesktopCaptureBridge`, client configs, and cross-task demos | [README](src/mcp/README.md) |
+| [`src/protocols/`](src/protocols/) | Cross-client observation, session, and event JSON Schemas | [README](src/protocols/README.md) |
+| [`configs/`](configs/) | Declarative model, harness, device, and profile registries | [`default_models.yaml`](configs/models/default_models.yaml) |
+| [`research/`](research/) | Academic overview, results, offline EM²Mem benchmarks, and StreamHarness reproduction | [Overview](research/README.md) · [EM²Mem](research/em2mem/README.md) |
+
+</details>
 
 ---
 
+<div id="why"></div>
+<div id="scenarios"></div>
+
+## 🎯 What LightMem-Omni Does & Application Scenarios
+
+Text memory systems only know what you typed, live assistants only see the current frame, and video tools only let you search afterwards. **LightMem-Omni** turns continuous multimodal streams (video, audio, screen actions, and sensor context) into structured, queryable memory across devices and agents:
+
+- **Three-tier memory (`M_cur → M_st → M_lt`)** — combines rolling *current* context, *short-term* 30-second micro-events, and consolidated *long-term* episodic & semantic graphs (routines, facts, and preferences).
+- **Aligned multimodal timeline & verifiable evidence** — keeps frames, transcripts, and metadata on one timeline so every answer returns timestamps and visual evidence you can check against the source.
+- **One memory platform across scenarios** — decouples input sources, agent harnesses, and model backbones so the same backend serves wearables, desktop agents, vehicles, cameras, and recorded video archives.
+- **Self-hostable & privacy-first** — media and memories stay in local directories, with optional local models for embeddings, visual retrieval, ASR, and answering. See [How It Compares](research/README.md#comparison).
+
+### Application Scenarios & What You Can Ask
+
+| Scenario | Example Questions | Memory Used | Dedicated Guide |
+| :--- | :--- | :--- | :--- |
+| **👓 Smart Glasses & Mobile** | *"Where did I leave my badge?"* · *"What did the doctor tell me?"* · *"What did I do this afternoon?"* | Current + short-term + long-term | [Rokid AI Glasses Guide](docs/scenarios/glasses.md) |
+| **🔌 Desktop Agents (CUA)** | *"Where did I save last week's report?"* · *"What export settings do I usually prefer?"* · *"Show the earlier error dialog."* | Cross-task episodic + semantic + screenshot evidence | [CUA Scenario Guide](docs/scenarios/cua.md) · [MCP Docs](src/mcp/README.md) |
+| **📹 Surveillance Cameras** | *"Did a courier leave a package by the entrance this afternoon?"* · *"Summarize who entered the lab after 6 PM."* | Short-term + long-term + timestamped keyframes | [Surveillance Guide](docs/scenarios/surveillance.md) |
+| **🚗 Automotive & Smart Cockpit** | *"Where did the passenger put the backpack?"* · *"What cabin temperature and playlist do I prefer on commutes?"* | Multi-camera context + long-term semantic routines | [Automotive Guide](docs/scenarios/automotive.md) |
+| **🎞️ Recorded Video & Live QA** | *"What am I looking at right now?"* · *"What happened at the start of this clip?"* | Current + full-video episodic & semantic memory | [Video Replay Guide](docs/video_replay.md) · [Memory Workspace](docs/memory_workspace.md) |
+
+---
 
 <div id="demo"></div>
 
 ## 🎬 Demo
 
-Ask the glasses a question in the middle of your day, and get an answer grounded in what you actually saw and heard. Prefer typing? Join the same live session from the web page.
+### Smart Glasses Live Memory Demo
+
+Ask the glasses a question in the middle of your day and get an answer grounded in what you actually saw and heard — or join the same live session from the web UI.
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=BZuIxn00xlc"><img src="./figs/demo_v2.gif" width="85%" alt="The glasses record; the user asks where a plastic bottle was placed; the answer comes back with the timestamped evidence"></a>
@@ -91,35 +134,21 @@ Ask the glasses a question in the middle of your day, and get an answer grounded
 </div>
 
 <p align="center">
-  See more screenshots in the <a href="docs/scenarios/glasses.md"><b>Rokid AI Glasses guide</b></a> and the <a href="docs/memory_workspace.md"><b>Memory Workspace guide</b></a>.
+  More demos and scenario walkthroughs: <a href="docs/scenarios/glasses.md"><b>Glasses</b></a> · <a href="docs/scenarios/cua.md"><b>CUA (coming soon)</b></a> · <a href="docs/scenarios/automotive.md"><b>Automotive (coming soon)</b></a> · <a href="docs/scenarios/surveillance.md"><b>Surveillance (coming soon)</b></a> · <a href="docs/memory_workspace.md"><b>Memory Workspace</b></a>
 </p>
 
 <h5 align="center">⭐ If LightMem-Omni is useful to you, a star helps more people find it.</h5>
 
 ---
 
-<div id="scenarios"></div>
-
-## 💬 What You Can Ask
-
-| Scenario | Example question | Memory used |
-| :--- | :--- | :--- |
-| **Object finding** | "Where did I leave my badge?" | Current + short-term |
-| **Conversation recall** | "What did the doctor tell me after checking the report?" | Short-term + transcript |
-| **Day summarization** | "What did I do this afternoon?" | Short-term + long-term |
-| **Routine discovery** | "What do I usually do after arriving at the office?" | Long-term semantic |
-| **Live assistance** | "What am I looking at right now?" | Current |
-
----
-
 <a id="quick-start"></a>
 <a id="docker"></a>
 
-## Quick start · Ask about a video
+## 🚀 Quick Start (Docker)
 
-You’ll need **Docker Compose v2+** and one OpenAI-compatible endpoint that supports both **vision** and **text embeddings** (`/v1/embeddings`). You can try this without glasses, a GPU, or speech recognition.
+Bring up the basic web frontend and backend with **Docker Compose v2+** and one OpenAI-compatible API endpoint supporting **vision** and **text embeddings** (`/v1/embeddings`). No glasses, GPU, or speech recognition required.
 
-### 1. Clone the repo and copy the configuration
+### 1. Clone and copy the environment file
 
 ```bash
 git clone https://github.com/zjunlp/LightMem-Omni.git
@@ -127,9 +156,9 @@ cd LightMem-Omni
 cp deploy/.env.example .env
 ```
 
-### 2. Configure the models
+### 2. Configure your model endpoint
 
-Edit only these entries in `.env`. Use your endpoint, API key, and model names. The four vision settings can all use the same model. Keep the other defaults.
+Update these entries in `.env` with your API URL, key, and model names (keep the remaining defaults):
 
 ```dotenv
 OPENAI_BASE_URL=https://your-provider.example/v1
@@ -145,70 +174,34 @@ EM2MEM_STREAM_ASR_ENABLED=0
 EM2MEM_AUDIO_ASR_ENABLED=0
 ```
 
-### 3. Start the stack and ask a question
+### 3. Start the frontend and backend
 
 ```bash
 docker compose up --build
 ```
 
-Open [Video replay](http://localhost:8080/history-demo/) and upload a short clip (up to **95 MiB**). Once the memory and index are ready, ask **“What happened at the start of the video?”** Check the timestamps in the answer against the recording.
+Once started, open the web UI at **<http://localhost:8080>** and verify API health at **<http://localhost:8080/api/ping>** (`{"status": "ok"}`).
 
-[Check API health](http://localhost:8080/api/ping) · [Troubleshoot setup](deploy/DOCKER.md#troubleshooting) · [Explore the memory graph](http://localhost:8080/memories/)
-
-<a id="documentation"></a>
-
-## Guides
-
-| Goal | Start here |
-| --- | --- |
-| Ask live from a phone or glasses | [Browser capture](http://localhost:8080/#/collect) · [Rokid guide](docs/scenarios/glasses.md) · [Demo APK](https://github.com/zjunlp/LightMem-Omni/releases/download/v1.0.0/app-release.apk) |
-| Review, edit, or export memories | [Memory workspace](docs/memory_workspace.md) · [Import and export formats](src/backend/docs/memory_import_export.md) |
-| <a id="mcp-server"></a>Recall past desktop actions | [CUA MCP server](src/mcp/README.md) · [Client examples](src/mcp/examples/mcp_client_configs/generic_mcp_client.json) |
-| <a id="visual-retrieval"></a>Transcribe speech or match frames | [Speech recognition](deploy/DOCKER.md#asr) · [GPU visual retrieval](deploy/DOCKER.md#visual-retrieval) |
-| <a id="building-from-source"></a>Run or modify the code | [Source setup](deploy/SOURCE.md) · <a id="local-qwen"></a>[Local Qwen](deploy/SOURCE.md#local-qwen) · [Backend](src/backend/README.md) · [Web UI](src/clients/web/README.md) |
-| Switch models or compare memory systems | [Playground](http://localhost:8080/#/playground) · [Platform and harnesses](src/backend/docs/platform_v2.md) · [Results](research/README.md#results) · [Reproduction](research/README.md#reproduction) |
-
-The localhost links work on the Docker host. On a phone, open the server’s domain over [HTTPS](src/clients/web/deploy/README.md#https-requirement) to enable camera and microphone access.
+**Next steps (separate guides):**
+- **Upload a video & try replay:** [Video Upload & Replay Guide](docs/video_replay.md)
+- **Explore memory graphs & Playground:** [Memory Workspace](docs/memory_workspace.md)
+- **Run from source or check deployment pitfalls:** [Run from Source & Pitfalls](deploy/SOURCE.md)
+- **Add GPU visual retrieval, ASR, live RTMP/WHIP, or Alibaba Cloud Model Studio:** [Docker Full Guide](deploy/DOCKER.md)
 
 ---
 
-<div id="why"></div>
+<div id="news"></div>
 
-## 🎯 Why LightMem-Omni
+## 📢 News
 
-- 🎥 **Always-on egocentric capture** — streams first-person camera frames and microphone audio from Rokid AI Glasses or a phone.
-- 🧠 **Three-tier memory** — a rolling *current* memory, *short-term* micro-events, and consolidated *long-term* episodes, routines, and preferences.
-- ⏱️ **Aligned multimodal timeline** — within each session, frames, audio chunks, ASR transcripts, and metadata share one unified timeline, with full multi-session support.
-- 🔍 **Memory-grounded answers** — use timestamps to review relevant frames and, with speech recognition enabled, check transcripts.
-- 🖥️ **Video and memory workspace** — replay saved videos, upload new ones, inspect memory graphs, and edit event descriptions with versioning and rollback. The pages share Chinese/English, light/dark themes, and font-size preferences. See [Memory Workspace](docs/memory_workspace.md).
-- 📂 **Portable text memories** — import JSON/TXT into a new queryable session and export individual memory records as JSON.
-- 👓 **Glasses and web, one session** — start capture on the glasses, keep asking from the web page in the same live session.
-- 🧩 **Pluggable multi-harness platform** — decouples input sources (glasses, browser, videos), agent harnesses, and model backbones so researchers can plug in new memory algorithms or reproduce other papers without rebuilding capture, replay, or UI infrastructure.
-- 🔌 **MCP server for Computer-Using Agents (CUAs)** — ships a lightweight Model Context Protocol (`stdio` / `streamable-http`) server (`src/mcp/`) that gives desktop agents (`cua-driver`, `trycua/cua`, OpenSky, and generic MCP clients) persistent, workspace-isolated, visually verifiable long-term memory. See [CUA MCP Server](src/mcp/README.md#quick-start).
-- 🔒 **Privacy-first & self-hostable** — self-hosting stores media and memories locally. To keep inference data on your network, run the vision, embedding, and speech models locally too. See [Privacy](#privacy) for production hardening.
-
-Text memory systems only know what you typed, live assistants only know the current scene, and video systems only let you search afterwards. LightMem-Omni covers all three — the system-by-system table is in [How It Compares](research/README.md#comparison).
-
----
-
-<div id="repository-layout"></div>
-
-<details>
-<summary><b>📦 Repository Layout</b></summary>
-
-| Path | What's inside | Docs |
-| :--- | :--- | :--- |
-| [`docs/`](docs/) | Feature & scenario guides (Memory Workspace, Rokid AI Glasses) | [Memory Workspace](docs/memory_workspace.md) · [Glasses](docs/scenarios/glasses.md) |
-| [`research/`](research/) | Academic overview, architecture & results, offline EM²Mem benchmarks, and StreamHarness reproduction | [Overview](research/README.md) · [EM²Mem](research/em2mem/README.md) · [StreamHarness](research/streamharness/README.md) |
-| [`configs/`](configs/) | Declarative model, harness, device, and profile registries (`models/`, `harnesses/`, `devices/`, `profiles/`, `app.yaml`) | [`default_models.yaml`](configs/models/default_models.yaml) |
-| [`src/protocols/`](src/protocols/) | Cross-client observation, session, and event protocol schemas | [README](src/protocols/README.md) |
-| [`src/backend/`](src/backend/) | Modular FastAPI platform service (`api/`, `ingress/`, `services/`, `registries/`, `contracts/`, `harnesses/`, `storage/`) and EM²Mem Online workers | [README](src/backend/README.md) · [Platform guide](src/backend/docs/platform_v2.md) |
-| [`src/clients/web/`](src/clients/web/) | Web platform UI (Home, Playground, Memory Studio, Scenarios, Devices, replay/uploads, graphs, editing, import/export) | [README](src/clients/web/README.md) |
-| [`src/clients/glasses/rokid/`](src/clients/glasses/rokid/) | Android app for Rokid AI Glasses (Kotlin, Jetpack Compose, CameraX) | [README](src/clients/glasses/rokid/README.md) |
-| [`src/mcp/`](src/mcp/) | CUA MCP server (`lightmem_mcp`), `DesktopCaptureBridge`, client configs, and cross-task demos | [README](src/mcp/README.md) |
-| [`compose.yaml`](compose.yaml), [`deploy/`](deploy/) | Docker Compose stack and deployment notes | [DOCKER.md](deploy/DOCKER.md) |
-
-</details>
+- **[2026-12]** 🔌 **CUA MCP Server** — adds persistent, visually verifiable cross-task long-term memory for desktop Computer-Using Agents. See the [CUA scenario guide](docs/scenarios/cua.md) and [MCP docs](src/mcp/README.md).
+- **[2026-12]** 🧩 **Modular Platform Refactor** — refactors the system into a pluggable multi-harness platform with a redesigned Web **Playground**. See the [platform guide](src/backend/docs/platform_v2.md).
+- **[2026-11]** 🎉🎉🎉 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://arxiv.org/abs/2607.11487) has been accepted to **AAAI 2027 Demo**!
+- **[2026-11]** 🖥️ Web workspace adds **saved-video replay & uploads**, **memory browser**, administrator-gated **editing & rollback**, and JSON/TXT **import/export**. See [Video Replay](docs/video_replay.md) and [Memory Workspace](docs/memory_workspace.md).
+- **[2026-09]** ✨ **Multi-session** support, online memory **editing**, and streaming answers land in the backend and web UI.
+- **[2026-08]** 🎉🎉🎉 [**EM²Mem: Event-Centric Multimodal Memory for Large Language Models**](https://arxiv.org/abs/2609.00551) has been accepted to **EMNLP 2026 Findings**!
+- **[2026-07]** 📄 [**LightMem-Ego**](https://arxiv.org/abs/2607.11487) released on arXiv and **v1.0.0** shipped with [Docker](deploy/DOCKER.md) and [Rokid AI Glasses](docs/scenarios/glasses.md).
+- **[2026-05]** 🎉 [**LightMem-Ego**](https://github.com/zjunlp/LightMem-Omni) is open-sourced.
 
 ---
 
@@ -227,7 +220,7 @@ If you find LightMem-Omni useful, please cite our paper:
 }
 ```
 
-The long-term memory tier (`M_lt`) of the backend is built by **EM²Mem**, which has been accepted to **EMNLP 2026 Findings**. Please cite it as well when you use that module:
+The long-term memory tier (`M_lt`) of the backend is built by **EM²Mem**, accepted to **EMNLP 2026 Findings**. Please cite it as well when you use that module:
 
 ```bibtex
 @article{chen2026em2mem,

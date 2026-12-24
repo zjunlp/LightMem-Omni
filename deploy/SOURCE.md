@@ -128,4 +128,22 @@ bash scripts/local_qwen35_health.sh
 .venv/bin/python scripts/smoke_test_local_qwen35.py
 ```
 
-[Backend configuration](../src/backend/README.md) · [GPU deployment](../src/backend/DEPLOYMENT.md) · [Web UI](../src/clients/web/README.md)
+<a id="pitfalls"></a>
+
+## Common pitfalls & troubleshooting
+
+| Symptom / Pitfall | Cause & Fix |
+| --- | --- |
+| **Python 3.13+ install errors** | Dependencies target **Python 3.10–3.12** (3.11 recommended). Create the venv explicitly with `python3.11 -m venv .venv`. |
+| **Running startup `.sh` scripts on Windows** | The shell scripts assume Linux x86_64 Bash. On Windows, run inside **WSL2** or use the [Docker quick start](../README.md#quick-start). |
+| **Video upload fails immediately** | Ensure both `ffmpeg` and `ffprobe` are on `PATH`, or set `EM2MEM_FFMPEG_BIN` and `EM2MEM_FFPROBE_BIN` explicitly in `src/backend/.env`. |
+| **`.env` parse errors on launch** | Launchers source `.env` with Bash. Replace all angle-bracket placeholders (`<...>`), avoid unquoted spaces/special characters, and keep `EM2MEM_RUNTIME_ADMIN_TOKEN=` empty for a local trial. |
+| **Embedding errors / batch limit exceeded** | The `openai` embedding backend reuses `OPENAI_BASE_URL` and `OPENAI_API_KEY`, so your provider must support both vision and `/v1/embeddings`. For Alibaba Cloud Model Studio `text-embedding-v4`, set `EM2MEM_TEXT_EMBED_BATCH_SIZE=10`. |
+| **Embeddings break after enabling `local-qwen35`** | `scripts/llm_profile.sh` redirects `OPENAI_BASE_URL` to local vLLM, which does not serve `/v1/embeddings`. Switch to [local/remote embeddings](#visual-retrieval) before enabling `local-qwen35`. |
+| **`stop_server_and_workers.sh` restarts services** | Running `bash scripts/stop_server_and_workers.sh` without flags stops and **restarts** all processes. Pass `--no-start` to stop only. |
+| **GPU OOM or invalid CUDA device ID** | Default scripts spread workers across GPUs 0–3 (`EM2MEM_LOCAL_LLM_CUDA_VISIBLE_DEVICES=2`, etc.). On a single-GPU host, set `EM2MEM_VLM2VEC_DEVICE=cuda:0` and all `*_CUDA_VISIBLE_DEVICES=0`; if sharing VRAM with vLLM, lower `EM2MEM_LOCAL_LLM_GPU_MEMORY_UTILIZATION`. |
+| **Workers stay stuck / answers never return** | Run `python -m scripts.monitor_online_pipeline --watch` in `src/backend` and inspect `src/backend/logs/` (`preprocess.log`, `refine.log`, `memory.log`, `query.log`). |
+| **CORS errors or frontend hits wrong port** | Vite proxies `/api` to `http://127.0.0.1:8000` by default; override with `LIGHTMEM_BACKEND_URL`. If using `VITE_API_BASE_URL` directly, add the frontend origin to `EM2MEM_CORS_ORIGINS` and restart the API. |
+| **Camera or microphone blocked in browser** | Browsers only allow `getUserMedia` on `localhost` or over **HTTPS**. On a phone, serve via [HTTPS reverse proxy](../src/clients/web/deploy/README.md#https-requirement); on a remote desktop, forward locally with `ssh -L 5173:127.0.0.1:5173 user@server` and open `http://localhost:5173/#/collect`. |
+
+[Backend configuration](../src/backend/README.md) · [GPU deployment](../src/backend/DEPLOYMENT.md) · [Web UI](../src/clients/web/README.md) · [Video Replay](../docs/video_replay.md)

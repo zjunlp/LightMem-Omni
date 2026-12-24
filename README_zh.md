@@ -6,7 +6,7 @@
 </div>
 
 <p align="center">
-  <b>面向智能眼镜、手机与桌面智能体（MCP）的开源、可自托管多模态记忆系统。</b>
+  <b>为一切“能看能听”的设备与智能体打造的开源、可自托管多模态记忆系统——从智能眼镜、桌面智能体到更多场景。</b>
 </p>
 
 <p align="center">
@@ -19,12 +19,11 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start"><b>🚀 快速开始</b></a> &nbsp;·&nbsp;
   <a href="#documentation"><b>📚 文档导航</b></a> &nbsp;·&nbsp;
-  <a href="src/mcp/README_zh.md#quick-start"><b>🔌 CUA MCP Server</b></a> &nbsp;·&nbsp;
-  <a href="research/README_zh.md"><b>🔬 科研与结果</b></a> &nbsp;·&nbsp;
-  <a href="https://www.bilibili.com/video/BV1oANw62EA3/"><b>🎬 观看演示视频</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/zjunlp/LightMem-Omni/releases/download/v1.0.0/app-release.apk"><b>📱 眼镜演示 APK</b></a>
+  <a href="#scenarios"><b>🌍 应用场景</b></a> &nbsp;·&nbsp;
+  <a href="#demo"><b>🎬 效果演示</b></a> &nbsp;·&nbsp;
+  <a href="#quick-start"><b>🚀 快速开始</b></a> &nbsp;·&nbsp;
+  <a href="research/README_zh.md"><b>🔬 科研与结果</b></a>
 </p>
 
 <p align="center">
@@ -42,33 +41,77 @@
 </p>
 
 <p align="center">
-  <b>LightMem-Omni</b>（原名 <b>LightMem-Ego</b>）是端到端系统；其长期记忆层（<code>M_lt</code>）由 <a href="https://arxiv.org/abs/2609.00551"><b>EM²Mem</b></a>（EMNLP 2026 Findings）驱动，隶属于 ZJUNLP <a href="https://github.com/zjunlp/LightMem">LightMem</a> 项目系列。
+  <b>LightMem-Omni</b> 由 <b>LightMem-Ego</b> 升级演进而来，隶属于 ZJUNLP <a href="https://github.com/zjunlp/LightMem">LightMem</a> 系列，底层长期记忆（<code>M_lt</code>）由 <a href="https://arxiv.org/abs/2609.00551"><b>EM²Mem</b></a>（EMNLP 2026 Findings）驱动。
 </p>
 
 ---
 
-<div id="news"></div>
+<a id="documentation"></a>
 
-## 📢 最新动态
+## 📚 文档与文件导航
 
-- **[2026-12]** 🔌 **CUA MCP Server** — 为桌面操作智能体新增跨任务、视觉可核验的长期记忆能力。详见 [MCP 文档](src/mcp/README_zh.md)。
-- **[2026-12]** 🧩 **模块化平台重构** — 将系统重构为可插拔多 Harness 研究平台，并推出全新 Web **Playground**，支持独立切换 Agent Harness、输入源与模型。详见[平台指南](src/backend/docs/platform_v2_zh.md)。
-- **[2026-11]** 🎉🎉🎉 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://arxiv.org/abs/2607.11487) 被 **AAAI 2027 Demo** 录用！
-- **[2026-11]** 🖥️ Web 工作台新增**已保存视频回放与上传**、独立**记忆浏览器**、管理员门控**编辑**以及 JSON/TXT **记忆导入**与 JSON **导出**。在线**记忆更新**优化了检索、带时间戳的**证据选择**与版本化发布。详见[记忆工作台指南](docs/memory_workspace_zh.md)、[前端指南](src/clients/web/README.md)与[后端更新说明](src/backend/docs/online_memory_upgrade.md)。
-- **[2026-09]** ✨ 后端与 Web UI 新增**多会话**支持、在线记忆**编辑**与流式回答。
-- **[2026-08]** 🎉🎉🎉 后端长期记忆引擎 [**EM²Mem: Event-Centric Multimodal Memory for Large Language Models**](https://arxiv.org/abs/2609.00551) 被 **EMNLP 2026 Findings** 录用！
-- **[2026-07-13]** 📄 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://arxiv.org/abs/2607.11487) 发布于 arXiv。
-- **[2026-07]** 📦 **v1.0.0 发布** — [下载 Rokid AI 眼镜 APK](https://github.com/zjunlp/LightMem-Omni/releases/tag/v1.0.0)，并使用 [Docker](deploy/DOCKER_zh.md) 复现完整服务栈。
-- **[2026-05]** 🎉 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://github.com/zjunlp/LightMem-Omni) 正式开源。
+按需直达各独立文档：
+
+| 主题 | 独立指南 | 内容说明 |
+| :--- | :--- | :--- |
+| **快速开始与部署** | [Docker 一键启动](#quick-start) · [Docker 完整指南](deploy/DOCKER_zh.md) · [源码部署与避坑指南](deploy/SOURCE_zh.md) | 最简 Docker 启动、源码部署全流程、GPU 视觉检索、ASR、本地 Qwen3.5 及常见坑排查 |
+| **视频回放与记忆管理** | [上传视频与回放教程](docs/video_replay_zh.md) · [记忆工作台](docs/memory_workspace_zh.md) · [导入导出格式](src/backend/docs/memory_import_export.md) | 上传视频构建记忆与回放提问、浏览情景/语义图谱、版本化编辑与回滚、JSON/TXT 迁移 |
+| **应用场景指南** | [Rokid AI 眼镜](docs/scenarios/glasses_zh.md) · [桌面智能体（CUA / MCP）](docs/scenarios/cua_zh.md) · [智能汽车与座舱](docs/scenarios/automotive_zh.md) · [监控摄像头](docs/scenarios/surveillance_zh.md) | 各场景演示、接入方式、客户端使用与集成教程 |
+| **科研与实验复现** | [科研概览与结果](research/README_zh.md) · [EM²Mem](research/em2mem/README.md) · [StreamHarness](research/streamharness/README.md) | 系统架构设计、实验指标、对比分析与基准复现 |
+| **开发者文档** | [平台与 Harness](src/backend/docs/platform_v2_zh.md) · [后端文档](src/backend/README.md) · [Web 前端](src/clients/web/README.md) · [MCP Server](src/mcp/README_zh.md) · [协议规范](src/protocols/README.md) | 统一 v2 会话 API、可插拔 Harness、前后端配置、MCP 工具与协议 Schema |
+
+<div id="repository-layout"></div>
+
+<details>
+<summary><b>📦 仓库目录导航</b></summary>
+
+| 路径 | 内容说明 | 文档 |
+| :--- | :--- | :--- |
+| [`docs/`](docs/) | 功能与各场景独立指南（视频回放、记忆工作台、眼镜、CUA、汽车、监控） | [视频回放](docs/video_replay_zh.md) · [记忆工作台](docs/memory_workspace_zh.md) · [场景目录](docs/scenarios/) |
+| [`deploy/`](deploy/)、[`compose.yaml`](compose.yaml) | Docker Compose 编排、`.env` 模板、Docker 与源码部署指南 | [DOCKER_zh.md](deploy/DOCKER_zh.md) · [SOURCE_zh.md](deploy/SOURCE_zh.md) |
+| [`src/backend/`](src/backend/) | 模块化 FastAPI 平台服务与 EM²Mem Online Workers | [README](src/backend/README.md) · [平台指南](src/backend/docs/platform_v2_zh.md) |
+| [`src/clients/web/`](src/clients/web/) | Web 平台前端（首页、Playground、Memory Studio、Scenarios、Devices、视频回放、图谱） | [README](src/clients/web/README.md) |
+| [`src/clients/glasses/rokid/`](src/clients/glasses/rokid/) | Rokid AI 眼镜 Android 应用（Kotlin、Jetpack Compose、CameraX） | [README](src/clients/glasses/rokid/README.md) |
+| [`src/mcp/`](src/mcp/) | CUA MCP Server（`lightmem_mcp`）、`DesktopCaptureBridge`、客户端配置与跨任务示例 | [README](src/mcp/README_zh.md) |
+| [`src/protocols/`](src/protocols/) | 跨端统一的观测、会话与事件 JSON Schema 协议 | [README](src/protocols/README.md) |
+| [`configs/`](configs/) | 声明式模型、Harness、设备与 Profile 注册配置 | [`default_models.yaml`](configs/models/default_models.yaml) |
+| [`research/`](research/) | 科研概览、实验结果、EM²Mem 离线基准及 StreamHarness 复现 | [概览](research/README_zh.md) · [EM²Mem](research/em2mem/README.md) |
+
+</details>
 
 ---
 
+<div id="why"></div>
+<div id="scenarios"></div>
+
+## 🎯 能干啥 & 应用场景（Why LightMem-Omni）
+
+纯文本记忆系统只知道你输入过的文字，实时助手只看到当前画面，而视频系统只能事后检索。**LightMem-Omni** 将持续的多模态输入（视频、音频、桌面操作与传感器上下文）沉淀为跨端、可追溯的结构化记忆：
+
+- **三层记忆架构（`M_cur → M_st → M_lt`）** — 融合滚动更新的*当前上下文*、*短期 30 秒微事件*，以及整合后的*长期情景与语义图谱*（稳定事实、习惯与偏好）。
+- **统一多模态时间轴与可核验证据** — 视频帧、语音转写与元数据共享同一时间轴，回答附带时间戳与原始画面证据，随时回溯核对。
+- **一套记忆平台覆盖多类场景** — 将输入源、Agent Harness 与底座模型解耦，同一套后端即可同时服务智能眼镜、桌面智能体、车载座舱、监控摄像头与历史录像回放。
+- **隐私优先、可自托管** — 媒体与记忆均保存在本地目录，支持按需将向量、视觉检索、语音识别与问答模型全部本地化。逐系统对比见[对比其他系统](research/README_zh.md#comparison)。
+
+### 应用场景与示例问题
+
+| 应用场景 | 可以问什么（示例） | 使用的记忆层 | 独立场景文档 |
+| :--- | :--- | :--- | :--- |
+| **👓 智能眼镜与手机** | “我的工牌放哪儿了？” · “医生看完报告后说了什么？” · “今天下午我都做了什么？” | 当前 + 短期 + 长期 | [Rokid AI 眼镜指南](docs/scenarios/glasses_zh.md) |
+| **🔌 桌面智能体（CUA）** | “上次任务把季度报表存哪儿了？” · “用户平时偏好什么导出设置？” · “调出上次报错弹窗截图。” | 跨任务情景 + 语义 + 截图证据 | [CUA 场景指南](docs/scenarios/cua_zh.md) · [MCP 文档](src/mcp/README_zh.md) |
+| **📹 监控摄像头** | “今天下午快递员把包裹放门口了吗？” · “总结晚上 6 点以后进入实验室的人员活动。” | 短期 + 长期 + 带时间戳关键帧 | [监控场景指南](docs/scenarios/surveillance_zh.md) |
+| **🚗 智能汽车与座舱** | “乘客上车时把双肩包放哪儿了？” · “我平时早高峰通勤偏好什么空调温度和歌单？” | 多路摄像头上下文 + 长期习惯语义 | [汽车场景指南](docs/scenarios/automotive_zh.md) |
+| **🎞️ 视频录像回放与实时问答** | “我现在正看着什么？” · “这段视频开头发生了什么？” | 当前 + 整段视频情景与语义记忆 | [视频回放教程](docs/video_replay_zh.md) · [记忆工作台](docs/memory_workspace_zh.md) |
+
+---
 
 <div id="demo"></div>
 
 ## 🎬 效果演示
 
-在日常生活中直接向眼镜提问，即可获得基于你实际所见、所闻的回答。不方便说话时，也可以在网页端加入同一个实时会话打字提问。
+### 智能眼镜实时记忆演示
+
+在日常生活中直接向眼镜提问，即可获得基于你实际所见、所闻的回答；不方便说话时，也可以在网页端加入同一个实时会话打字提问。
 
 <p align="center">
   <a href="https://www.bilibili.com/video/BV1oANw62EA3/"><img src="./figs/demo_v2.gif" width="85%" alt="眼镜录制；用户询问塑料瓶放在哪里；回答附带时间戳证据"></a>
@@ -91,35 +134,21 @@
 </div>
 
 <p align="center">
-  更多实拍与界面截图见 <a href="docs/scenarios/glasses_zh.md"><b>Rokid AI 眼镜指南</b></a> 与 <a href="docs/memory_workspace_zh.md"><b>记忆工作台指南</b></a>。
+  更多场景演示与界面截图：<a href="docs/scenarios/glasses_zh.md"><b>智能眼镜</b></a> · <a href="docs/scenarios/cua_zh.md"><b>CUA（即将上线）</b></a> · <a href="docs/scenarios/automotive_zh.md"><b>智能汽车（即将上线）</b></a> · <a href="docs/scenarios/surveillance_zh.md"><b>监控摄像头（即将上线）</b></a> · <a href="docs/memory_workspace_zh.md"><b>记忆工作台</b></a>
 </p>
 
 <h5 align="center">⭐ 如果 LightMem-Omni 对你有帮助，欢迎点一个 Star 让更多人发现它。</h5>
 
 ---
 
-<div id="scenarios"></div>
-
-## 💬 可以问什么
-
-| 场景 | 示例问题 | 使用的记忆层 |
-| :--- | :--- | :--- |
-| **物品查找** | "我的工牌放哪儿了？" | 当前 + 短期 |
-| **对话回顾** | "医生看完报告后跟我说了什么？" | 短期 + 转写 |
-| **日程总结** | "我今天下午都做了什么？" | 短期 + 长期 |
-| **习惯发现** | "我到办公室之后通常先做什么？" | 长期语义 |
-| **实时辅助** | "我现在正看着什么？" | 当前 |
-
----
-
 <a id="quick-start"></a>
 <a id="docker"></a>
 
-## 快速开始 · 用一段视频试试
+## 🚀 快速开始（Docker 一键启动）
 
-准备好 **Docker Compose v2+** 和一个同时支持**视觉模型**与**文本向量**（`/v1/embeddings`）的 OpenAI 兼容接口。这个示例无需眼镜、GPU 或语音识别。
+使用 **Docker Compose v2+** 和一个同时支持**视觉模型**与**文本向量**（`/v1/embeddings`）的 OpenAI 兼容接口，即可跑通最基本的前后端服务（无需眼镜、GPU 或语音识别）。
 
-### 1. 下载项目并复制配置
+### 1. 克隆仓库并复制配置
 
 ```bash
 git clone https://github.com/zjunlp/LightMem-Omni.git
@@ -127,9 +156,9 @@ cd LightMem-Omni
 cp deploy/.env.example .env
 ```
 
-### 2. 配置模型
+### 2. 配置模型接口
 
-在 `.env` 中只修改以下各项，保留其他默认值。填入你的接口地址和密钥，将示例模型名换成服务商支持的名称。四个视觉模型可以用同一个。
+在 `.env` 中修改以下几项，填入你的接口地址、密钥和模型名，其余保持默认：
 
 ```dotenv
 OPENAI_BASE_URL=https://your-provider.example/v1
@@ -145,70 +174,34 @@ EM2MEM_STREAM_ASR_ENABLED=0
 EM2MEM_AUDIO_ASR_ENABLED=0
 ```
 
-### 3. 启动并提问
+### 3. 一键启动前后端
 
 ```bash
 docker compose up --build
 ```
 
-打开[视频回放页](http://localhost:8080/history-demo/)，上传一段不超过 **95 MiB** 的短片。等记忆和索引构建完成后，试着问 **“视频开头发生了什么？”**，再对照回答中的时间戳回看原片。
+启动完成后，打开网页前端 **<http://localhost:8080>**，并可访问 **<http://localhost:8080/api/ping>** 检查后端健康状态（应返回 `{"status": "ok"}`）。
 
-[检查服务状态](http://localhost:8080/api/ping) · [排查启动问题](deploy/DOCKER_zh.md#troubleshooting) · [浏览记忆图谱](http://localhost:8080/memories/)
-
-<a id="documentation"></a>
-
-## 使用指南
-
-| 我想… | 从这里开始 |
-| --- | --- |
-| 用手机或眼镜实时提问 | [浏览器采集](http://localhost:8080/#/collect) · [Rokid 眼镜指南](docs/scenarios/glasses_zh.md) · [演示 APK](https://github.com/zjunlp/LightMem-Omni/releases/download/v1.0.0/app-release.apk) |
-| 查看、编辑或导出记忆 | [记忆工作台](docs/memory_workspace_zh.md) · [导入导出格式](src/backend/docs/memory_import_export.md) |
-| <a id="mcp-server"></a>让桌面智能体记住上次操作 | [CUA MCP Server](src/mcp/README_zh.md) · [客户端配置示例](src/mcp/examples/mcp_client_configs/generic_mcp_client.json) |
-| <a id="visual-retrieval"></a>启用语音转写或按画面检索 | [语音识别](deploy/DOCKER_zh.md#asr) · [GPU 视觉检索](deploy/DOCKER_zh.md#visual-retrieval) |
-| <a id="building-from-source"></a>从源码运行或修改项目 | [源码部署](deploy/SOURCE_zh.md) · <a id="local-qwen"></a>[本地 Qwen](deploy/SOURCE_zh.md#local-qwen) · [后端](src/backend/README.md) · [前端](src/clients/web/README.md) |
-| 切换模型或对比记忆算法 | [Playground](http://localhost:8080/#/playground) · [平台与 Harness](src/backend/docs/platform_v2_zh.md) · [实验结果](research/README_zh.md#results) · [复现指南](research/README_zh.md#reproduction) |
-
-表中的本地链接适用于运行 Docker 的电脑。手机请用服务器的域名访问，并使用 [HTTPS](src/clients/web/deploy/README.md#https-requirement) 才能调用摄像头和麦克风。
+**下一步（独立文档）：**
+- **上传视频体验回放与问答：** [上传视频与回放教程](docs/video_replay_zh.md)
+- **浏览记忆图谱与 Playground：** [记忆工作台指南](docs/memory_workspace_zh.md)
+- **从源码启动或查看常见部署坑：** [源码部署与避坑指南](deploy/SOURCE_zh.md)
+- **启用 GPU 视觉检索、语音识别（ASR）、实时推流或阿里云百炼配置：** [Docker 完整指南](deploy/DOCKER_zh.md)
 
 ---
 
-<div id="why"></div>
+<div id="news"></div>
 
-## 🎯 为什么选择 LightMem-Omni
+## 📢 最新动态
 
-- 🎥 **全天候第一视角采集** — 从 Rokid AI 眼镜或手机持续推流第一视角画面与麦克风音频。
-- 🧠 **三层记忆架构** — 滚动更新的*当前记忆*（current）、*短期微事件*（short-term），以及汇总后的*长期情景、习惯与偏好*（long-term）。
-- ⏱️ **多模态统一时间轴** — 支持多会话，每个会话内的视频帧、音频分块、ASR 转写与元数据共享同一条对齐的时间轴。
-- 🔍 **有据可查的记忆问答** — 可按时间戳回看相关画面，开启语音识别后还可核对转写内容。
-- 🖥️ **视频与记忆工作台** — 回放已保存视频、上传新视频、浏览记忆图谱，并支持带版本控制和回滚的事件描述编辑。各页面共享中/英文、明/暗主题与字号偏好。详见[记忆工作台](docs/memory_workspace_zh.md)。
-- 📂 **可移植的文本记忆** — 支持将 JSON/TXT 导入为可查询的新会话，也支持将单条记忆记录导出为 JSON。
-- 👓 **眼镜与网页共享会话** — 在眼镜端开始采集，即可在网页端加入同一实时会话继续提问。
-- 🧩 **可插拔多 Harness 研究平台** — 将输入源（眼镜、浏览器、视频）、Agent Harness 与底座模型彻底解耦，研究人员接入新记忆算法或复现其他论文时，无需重写采集、回放与 UI 基础设施。
-- 🔌 **面向桌面智能体（CUA）的 MCP Server** — 内置轻量 Model Context Protocol（`stdio` / `streamable-http`）服务（`src/mcp/`），为桌面智能体（`cua-driver`、`trycua/cua`、OpenSky 及通用 MCP 客户端）提供跨任务、工作区隔离、视觉可核验的长期记忆。详见 [CUA MCP Server](src/mcp/README_zh.md#quick-start)。
-- 🔒 **隐私优先、可全本地部署** — 自托管时，媒体与记忆保存在本地。若要让数据留在内网，请将视觉模型、文本向量和语音识别都配置为本地服务。生产环境安全加固见[隐私说明](#privacy)。
-
-纯文本记忆系统只知道你输入过的文字，实时助手只看到当前画面，而视频系统只能事后检索。LightMem-Omni 同时覆盖了这三类能力——逐系统对比见[对比其他系统](research/README_zh.md#comparison)。
-
----
-
-<div id="repository-layout"></div>
-
-<details>
-<summary><b>📦 仓库结构</b></summary>
-
-| 路径 | 内容说明 | 文档 |
-| :--- | :--- | :--- |
-| [`docs/`](docs/) | 功能与场景使用指南（记忆工作台、Rokid AI 眼镜） | [记忆工作台](docs/memory_workspace_zh.md) · [眼镜](docs/scenarios/glasses_zh.md) |
-| [`research/`](research/) | 科研概览、架构创新与实验结果、EM²Mem 离线基准及 StreamHarness 复现 | [概览](research/README_zh.md) · [EM²Mem](research/em2mem/README.md) · [StreamHarness](research/streamharness/README.md) |
-| [`configs/`](configs/) | 声明式模型、Harness、设备与 Profile 注册配置（`models/`、`harnesses/`、`devices/`、`profiles/`、`app.yaml`） | [`default_models.yaml`](configs/models/default_models.yaml) |
-| [`src/protocols/`](src/protocols/) | 跨端统一的观测、会话与事件协议定义 | [README](src/protocols/README.md) |
-| [`src/backend/`](src/backend/) | 模块化 FastAPI 平台服务（`api/`、`ingress/`、`services/`、`registries/`、`contracts/`、`harnesses/`、`storage/`）及 EM²Mem Online Workers | [README](src/backend/README.md) · [平台指南](src/backend/docs/platform_v2_zh.md) |
-| [`src/clients/web/`](src/clients/web/) | Web 平台前端（首页、Playground、Memory Studio、Scenarios、Devices、回放/上传、图谱、编辑与导入导出） | [README](src/clients/web/README.md) |
-| [`src/clients/glasses/rokid/`](src/clients/glasses/rokid/) | Rokid AI 眼镜 Android 应用（Kotlin、Jetpack Compose、CameraX） | [README](src/clients/glasses/rokid/README.md) |
-| [`src/mcp/`](src/mcp/) | CUA MCP Server（`lightmem_mcp`）、`DesktopCaptureBridge`、客户端配置与跨任务演示 | [README](src/mcp/README_zh.md) |
-| [`compose.yaml`](compose.yaml)、[`deploy/`](deploy/) | Docker Compose 栈与部署说明 | [DOCKER_zh.md](deploy/DOCKER_zh.md) |
-
-</details>
+- **[2026-12]** 🔌 **CUA MCP Server** — 为桌面操作智能体新增跨任务、视觉可核验的长期记忆能力。详见 [CUA 场景指南](docs/scenarios/cua_zh.md) 与 [MCP 文档](src/mcp/README_zh.md)。
+- **[2026-12]** 🧩 **模块化平台重构** — 重构为可插拔多 Harness 研究平台并推出全新 Web **Playground**。详见 [平台指南](src/backend/docs/platform_v2_zh.md)。
+- **[2026-11]** 🎉🎉🎉 [**LightMem-Ego: Your AI Memory for Everyday Life**](https://arxiv.org/abs/2607.11487) 被 **AAAI 2027 Demo** 录用！
+- **[2026-11]** 🖥️ Web 工作台新增**已保存视频回放与上传**、独立**记忆浏览器**、管理员门控**编辑与回滚**及 JSON/TXT **导入导出**。详见 [视频回放教程](docs/video_replay_zh.md) 与 [记忆工作台](docs/memory_workspace_zh.md)。
+- **[2026-09]** ✨ 后端与 Web UI 新增**多会话**支持、在线记忆**编辑**与流式回答。
+- **[2026-08]** 🎉🎉🎉 后端长期记忆引擎 [**EM²Mem: Event-Centric Multimodal Memory for Large Language Models**](https://arxiv.org/abs/2609.00551) 被 **EMNLP 2026 Findings** 录用！
+- **[2026-07]** 📄 [**LightMem-Ego**](https://arxiv.org/abs/2607.11487) 发布于 arXiv，并发布 **v1.0.0**（含 [Docker](deploy/DOCKER_zh.md) 与 [Rokid AI 眼镜](docs/scenarios/glasses_zh.md)）。
+- **[2026-05]** 🎉 [**LightMem-Ego**](https://github.com/zjunlp/LightMem-Omni) 正式开源。
 
 ---
 

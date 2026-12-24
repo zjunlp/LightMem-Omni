@@ -128,4 +128,22 @@ bash scripts/local_qwen35_health.sh
 .venv/bin/python scripts/smoke_test_local_qwen35.py
 ```
 
-[后端配置](../src/backend/README.md) · [GPU 部署](../src/backend/DEPLOYMENT.md) · [前端指南](../src/clients/web/README.md)
+<a id="pitfalls"></a>
+
+## 常见部署坑与排查
+
+| 现象 / 常见坑 | 原因与解决方法 |
+| --- | --- |
+| **Python 3.13+ 安装依赖失败** | 后端依赖仅支持 **Python 3.10–3.12**（推荐 3.11）。请显式使用 `python3.11 -m venv .venv` 创建虚拟环境。 |
+| **Windows 直接跑 `.sh` 脚本报错** | 启动脚本面向 Linux x86_64 Bash。Windows 环境下请使用 **WSL2**，或直接采用 [Docker 快速开始](../README_zh.md#quick-start)。 |
+| **上传视频立即失败 / 无法抽帧** | 确认 `ffmpeg` 和 `ffprobe` 已在 `PATH` 中，或在 `src/backend/.env` 中显式配置 `EM2MEM_FFMPEG_BIN` 与 `EM2MEM_FFPROBE_BIN`。 |
+| **启动时 `.env` 解析报错** | 启动脚本通过 Bash `source` 读取 `.env`。务必替换所有带尖括号的占位符（`<...>`），避免未加引号的空格/特殊字符；首次本地试跑将 `EM2MEM_RUNTIME_ADMIN_TOKEN=` 留空。 |
+| **向量接口报错 / 批大小超限** | `openai` 向量后端会复用 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，因此同一服务商须同时支持视觉输入与 `/v1/embeddings`。使用阿里云百炼 `text-embedding-v4` 时，需设置 `EM2MEM_TEXT_EMBED_BATCH_SIZE=10`。 |
+| **开启 `local-qwen35` 后向量检索失效** | `scripts/llm_profile.sh` 会将 `OPENAI_BASE_URL` 重定向到本地 vLLM，而 vLLM 不提供 `/v1/embeddings`。启用前请先切换为[本地/独立向量服务](#visual-retrieval)。 |
+| **运行 `stop_server_and_workers.sh` 后服务又起来了** | 该脚本不带参数时默认“停止并重启”。仅停止服务必须加 `--no-start`。 |
+| **显存不足（OOM）或 GPU 卡号无效** | 默认模板假设存在 0–3 号多卡（如 `EM2MEM_LOCAL_LLM_CUDA_VISIBLE_DEVICES=2`）。单卡机器请将 `EM2MEM_VLM2VEC_DEVICE=cuda:0` 及所有 `*_CUDA_VISIBLE_DEVICES=0`；与 vLLM 共卡时调低 `EM2MEM_LOCAL_LLM_GPU_MEMORY_UTILIZATION`。 |
+| **上传卡住或提问一直无回复** | 在 `src/backend` 运行 `python -m scripts.monitor_online_pipeline --watch`，并查看 `src/backend/logs/` 下的 `preprocess.log`、`refine.log`、`memory.log`、`query.log`。 |
+| **跨域（CORS）报错或前端连错端口** | Vite 默认将 `/api` 代理到 `http://127.0.0.1:8000`，改端口时通过 `LIGHTMEM_BACKEND_URL` 指定。若使用 `VITE_API_BASE_URL` 直连，需将前端地址加入后端 `EM2MEM_CORS_ORIGINS` 并重启 API。 |
+| **浏览器无法打开摄像头或麦克风** | 浏览器仅在 `localhost` 或 **HTTPS** 下开放 `getUserMedia`。手机访问需配置 [HTTPS 反向代理](../src/clients/web/deploy/README.md#https-requirement)；远程桌面开发可用 `ssh -L 5173:127.0.0.1:5173 user@server` 转发后打开 `http://localhost:5173/#/collect`。 |
+
+[后端配置](../src/backend/README.md) · [GPU 部署](../src/backend/DEPLOYMENT.md) · [前端指南](../src/clients/web/README.md) · [视频回放教程](../docs/video_replay_zh.md)

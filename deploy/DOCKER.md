@@ -139,6 +139,8 @@ EM2MEM_XFYUN_API_KEY=your-api-key
 EM2MEM_XFYUN_API_SECRET=your-api-secret
 ```
 
+<a id="live-ingest"></a>
+
 Only RTMP or WebRTC ingest needs SRS. Browser frame uploads and the standard Rokid app use HTTP.
 
 The `live` profile adds SRS. In `.env` also enable `EM2MEM_LIVE_RTMP_ENABLED=1` or `EM2MEM_WEBRTC_WHIP_ENABLED=1`. Set the corresponding `_DOMAIN` to a host reachable by the sender. For the bundled SRS set `EM2MEM_LIVE_RTMP_INTERNAL_PULL_BASE=rtmp://srs/live`. See [live settings](../src/backend/.env.example).
