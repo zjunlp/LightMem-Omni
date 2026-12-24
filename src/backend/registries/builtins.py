@@ -18,6 +18,8 @@ def build_harness_registry(settings: PlatformSettings) -> HarnessRegistry:
         # YAML can tune display metadata and defaults, never grant capabilities.
         config = catalog.get(descriptor.id, {})
         overrides = {key: config[key] for key in ("name", "description", "default_model") if key in config}
+        if descriptor.id == "em2mem_online" and settings.configured_default_model:
+            overrides["default_model"] = settings.configured_default_model
         harness_registry.register(replace(descriptor, **overrides), factory,
                                   runtime_defaults=config.get("runtime_defaults"))
 

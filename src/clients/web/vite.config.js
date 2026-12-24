@@ -13,15 +13,6 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         memories: fileURLToPath(new URL('./memories/index.html', import.meta.url)),
         history: fileURLToPath(new URL('./history-demo/index.html', import.meta.url))
-      },
-      output: {
-        // Keep React and the CommonJS helpers out of the lazy graph chunk.
-        onlyExplicitManualChunks: true,
-        manualChunks(id) {
-          if (/node_modules\/(cytoscape-cose-bilkent|cose-base|layout-base)\//.test(id)) return 'memory-graph-layout'
-          if (/node_modules\/(cytoscape|react-cytoscapejs)\//.test(id)) return 'memory-graph-core'
-          return undefined
-        }
       }
     }
   },

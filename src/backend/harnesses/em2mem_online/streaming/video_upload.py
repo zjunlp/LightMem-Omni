@@ -15,7 +15,10 @@ from pathlib import Path
 from typing import BinaryIO, Callable
 from uuid import uuid4
 
+from config_values import env_bool, first_value
 from harnesses.em2mem_online.preprocess.io_utils import ffmpeg_bin, ffprobe_bin, read_json, utc_now_iso, write_json_atomic, write_status
+
+BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
 MAX_UPLOAD_BYTES = 95 * 1024 * 1024
 SUFFIXES = {'.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi'}
@@ -82,12 +85,13 @@ def build_uploaded_video(session: Path, sessions_root: Path, project_root: Path,
     report('preprocessing', 15)
     process_session(session.name, sessions_root, whisperx_model=os.getenv('EM2MEM_WHISPERX_MODEL', 'large-v3'),
                     device=os.getenv('EM2MEM_ASR_DEVICE', 'cpu'), compute_type='auto',
-                    language=None, model_dir=None, align_model_dir=None, skip_asr=False, force=False)
+                    language=None, model_dir=None, align_model_dir=None,
+                    skip_asr=env_bool('EM2MEM_SKIP_ASR', False), force=False)
     report('evidence', 60)
     previous_evidence = read_json(session/'evidence/session_evidence.json', [])
     evidence, _ = build_session_evidence(session.name, sessions_root,
                     backend=os.getenv('EM2MEM_EVIDENCE_CAPTION_BACKEND', 'openai'),
-                    model=os.getenv('EM2MEM_VLM_MODEL') or external_openai_model(),
+                    model=first_value('EM2MEM_VLM_MODEL') or external_openai_model(),
                     max_keyframes=int(os.getenv('EM2MEM_VLM_MAX_KEYFRAMES', '8')),
                     force=any(row.get('status') == 'fallback' for row in previous_evidence))
     records = read_json(evidence, [])
@@ -98,15 +102,15 @@ def build_uploaded_video(session: Path, sessions_root: Path, project_root: Path,
         raise RuntimeError(f"Event descriptions failed for {len(failed)} segments: {failed[0].get('error', 'generation failed')}")
     report('memory', 85)
     config_path = build_online_em2mem_memory(session.name, sessions_root, source='legacy_evidence',
-                    model_name=os.getenv('EM2MEM_MEMORY_MODEL') or external_openai_model(),
+                    model_name=first_value('EM2MEM_MEMORY_MODEL') or external_openai_model(),
                     skip_visual_embedding=os.getenv('EM2MEM_SKIP_VISUAL_EMBEDDING', '1').lower() in {'1','true','yes'},
                     skip_semantic=False)
     report('indexing', 95)
     # Index initialization changes process-wide model settings internally;
     # keep it in the same isolated subprocess used by the existing worker.
-    result = subprocess.run([sys.executable, str(project_root/'harnesses/em2mem_online/workers/memory_worker_subprocess.py'),
+    result = subprocess.run([sys.executable, '-m', 'harnesses.em2mem_online.workers.memory_worker_subprocess',
                     'build_retrieval_artifacts', '--session-id', session.name,
-                    '--sessions-root', str(sessions_root)], cwd=project_root,
+                    '--sessions-root', str(sessions_root)], cwd=BACKEND_ROOT,
                     capture_output=True, text=True, timeout=3600, check=False)
     if result.returncode:
         raise RuntimeError('Retrieval index initialization failed: ' + result.stderr[-1200:])

@@ -17,7 +17,7 @@ from config_values import env_bool as _env_bool
 from config_values import env_int as _env_int
 from harnesses.em2mem_online.model_context import model_name as session_model_name
 from harnesses.em2mem_online.model_context import query_model
-from harnesses.em2mem_online.model_policy import query_model_for, worker_model
+from harnesses.em2mem_online.model_policy import DEFAULT_MODEL, openai_provider_enabled, query_model_for, worker_model
 
 from .answer_prompts import (
     build_visual_answer_prompt,
@@ -2403,7 +2403,11 @@ def load_query_engine(
     query_args = dict(config.get("query_rag_args", {}) or {})
     subject = str(query_args.get("subject") or session_id)
     retriever_model_name = str(
-        session_model_name() or worker_model("retriever", query_args.get("retriever_model") or "gpt-5.4")
+        session_model_name()
+        or worker_model(
+            "retriever",
+            query_args.get("retriever_model") or worker_model("memory") or worker_model("response") or DEFAULT_MODEL,
+        )
     )
     respond_model_name = str(
         session_model_name() or worker_model("long_term", query_args.get("respond_model") or retriever_model_name)
@@ -2428,7 +2432,7 @@ def load_query_engine(
         model_name=retriever_model_name,
         provider="openai",
         max_retries=answer_retries,
-        session_scoped=bool(session_model_name()),
+        session_scoped=bool(session_model_name()) or openai_provider_enabled(),
         api_key=external_openai_api_key(),
         base_url=external_openai_base_url(),
         local_mode=False,
@@ -2596,6 +2600,7 @@ def _get_short_term_answer_model() -> Any:
     client_kwargs = answer_openai_client_kwargs()
     key = (
         model_name, retries, client_kwargs["base_url"], client_kwargs["local_mode"],
+        bool(client_kwargs.get("session_scoped", False)),
         hashlib.sha256(str(client_kwargs["api_key"] or "").encode()).hexdigest(),
     )
     if session := query_model.get():

@@ -8,7 +8,11 @@ from typing import Any, Dict, List, Tuple
 
 import httpx
 import openai
-from harnesses.em2mem_online.reasoning.llm_config import local_llm_enabled, merge_local_chat_request_kwargs
+from harnesses.em2mem_online.reasoning.llm_config import (
+    is_unsupported_reasoning_error as _looks_like_unsupported_reasoning_effort,
+    local_llm_enabled,
+    merge_local_chat_request_kwargs,
+)
 from filelock import FileLock
 from openai import OpenAI
 from openai import AzureOpenAI
@@ -54,15 +58,6 @@ def _reasoning_effort_kwargs() -> Dict[str, Any]:
     )
     return {"reasoning_effort": _normalize_reasoning_effort(effort)}
 
-
-def _looks_like_unsupported_reasoning_effort(exc: Exception) -> bool:
-    text = repr(exc).lower()
-    return "reasoning_effort" in text and (
-        "unsupported" in text
-        or "unrecognized" in text
-        or "unknown" in text
-        or "unexpected" in text
-    )
 
 def cache_response(func):
     @functools.wraps(func)

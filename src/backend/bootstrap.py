@@ -67,6 +67,8 @@ def build_platform_container(*, repo_root: Path | None = None, db_path: Path | N
         for item in (os.getenv("LIGHTMEM_EXTRA_OPENAI_MODELS") or "").split(",")
         if item.strip()
     ]
+    if settings.configured_default_model and settings.configured_default_model not in extra_openai:
+        extra_openai.append(settings.configured_default_model)
     if extra_openai:
         model_registry.load_from_dicts(
             [
@@ -102,6 +104,8 @@ def build_platform_container(*, repo_root: Path | None = None, db_path: Path | N
     model_service = ModelService(model_registry, compatibility)
     device_service = DeviceService(device_store, source_registry)
     profiles = settings.load_yaml_dir("profiles")
+    if settings.configured_default_model and "ego_memory" in profiles:
+        profiles["ego_memory"]["model"] = settings.configured_default_model
     session_service = SessionService(
         session_store=session_store,
         event_store=event_store,

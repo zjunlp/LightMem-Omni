@@ -30,6 +30,7 @@ from tqdm.asyncio import tqdm as tqdm_asyncio
 from .utils import dynamic_retry_decorator
 from harnesses.em2mem_online.preprocess import image_transport
 from harnesses.em2mem_online.reasoning.llm_config import (
+    is_unsupported_reasoning_error as _looks_like_unsupported_reasoning,
     local_cache_namespace,
     local_llm_enabled,
     reasoning_options,
@@ -113,18 +114,6 @@ def _debug_utc_now_iso() -> str:
 
 def _debug_duration_ms(start: float) -> int:
     return int(round(max(0.0, time.perf_counter() - start) * 1000))
-
-
-def _looks_like_unsupported_reasoning(exc: Exception) -> bool:
-    text = repr(exc).lower()
-    has_reasoning_field = "reasoning_effort" in text or "reasoning" in text
-    has_unsupported_signal = (
-        "unsupported" in text
-        or "unrecognized" in text
-        or "unknown" in text
-        or "unexpected" in text
-    )
-    return has_reasoning_field and has_unsupported_signal
 
 
 def class_str(cls):

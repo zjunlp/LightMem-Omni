@@ -26,10 +26,13 @@ def query_model_for(role: str) -> str:
     return model_name() or worker_model(role, DEFAULT_MODEL)
 
 
+def openai_provider_enabled() -> bool:
+    return (first_value("EM2MEM_MEMORY_PROVIDER") or "").lower() == "openai"
+
+
 def memory_llm(model_name: str, retries: int):
     """An explicit provider uses the deployed model ID and avoids the legacy response cache."""
     from em2mem.llm import LLMModel
 
-    provider = first_value("EM2MEM_MEMORY_PROVIDER")
-    options = {"provider": provider, "session_scoped": True} if provider == "openai" else {}
+    options = {"provider": "openai", "session_scoped": True} if openai_provider_enabled() else {}
     return LLMModel(model_name=model_name, max_retries=retries, **options)

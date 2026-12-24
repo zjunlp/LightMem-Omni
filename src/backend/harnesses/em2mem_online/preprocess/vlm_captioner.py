@@ -7,7 +7,12 @@ from pathlib import Path
 from typing import Any
 
 from config_values import first_value
-from harnesses.em2mem_online.reasoning.llm_config import local_llm_enabled, merge_local_chat_request_kwargs, reasoning_options
+from harnesses.em2mem_online.reasoning.llm_config import (
+    is_unsupported_reasoning_error as _looks_like_unsupported_reasoning_effort,
+    local_llm_enabled,
+    merge_local_chat_request_kwargs,
+    reasoning_options,
+)
 
 from .image_transport import frame_blocks
 from .evidence_schema import build_fallback_payload, normalize_caption_payload
@@ -75,11 +80,6 @@ def _extract_json_object(text: str) -> dict[str, Any]:
     if not match:
         raise ValueError("No JSON object found in VLM response.")
     return json.loads(match.group(0))
-
-
-def _looks_like_unsupported_reasoning_effort(exc: Exception) -> bool:
-    text = repr(exc).lower()
-    return "reasoning_effort" in text and ("unsupported" in text or "unrecognized" in text or "unknown" in text or "unexpected" in text)
 
 
 class VLMCaptioner:

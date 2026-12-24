@@ -22,7 +22,7 @@ On a fresh checkout, copy the template once. If you have a root `.env`, edit it 
 cp deploy/.env.example .env
 ```
 
-The template expects local text embeddings and Xfyun speech recognition. For an API-only trial, apply the [quick-start settings](../README.md#quick-start), including the three speech switches. Keep all unrelated settings. The four vision roles can share a model. The embedding client reuses `OPENAI_BASE_URL` and `OPENAI_API_KEY`, so the same provider must support image input and `/embeddings`.
+The template is preconfigured for an API-only trial (OpenAI-compatible text embeddings, `EM2MEM_MEMORY_PROVIDER=openai`, and speech recognition disabled). Fill in your endpoint, key, and model in `.env` following the [quick-start settings](../README.md#quick-start) and keep all unrelated settings. All vision and memory roles inherit `OPENAI_MODEL` unless you uncomment per-role overrides (`EM2MEM_*_MODEL`). The embedding client reuses `OPENAI_BASE_URL` and `OPENAI_API_KEY`, so the same provider must support image input and `/embeddings`.
 
 <a id="bailian"></a>
 
@@ -33,10 +33,8 @@ For Beijing, replace `YOUR_WORKSPACE_ID` and the key with values from the same w
 ```dotenv
 OPENAI_BASE_URL=https://YOUR_WORKSPACE_ID.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
 OPENAI_API_KEY=your-dashscope-key
-EM2MEM_MEMORY_MODEL=qwen3-vl-plus
-EM2MEM_QUERY_RESPOND_MODEL=qwen3-vl-plus
-EM2MEM_MST_REFINE_MODEL=qwen3-vl-plus
-EM2MEM_MST_EPISODIC_MODEL=qwen3-vl-plus
+OPENAI_MODEL=qwen3-vl-plus
+EM2MEM_MEMORY_PROVIDER=openai
 EM2MEM_TEXT_EMBED_BACKEND=openai
 EM2MEM_TEXT_EMBED_MODEL=text-embedding-v4
 EM2MEM_TEXT_EMBED_BATCH_SIZE=10

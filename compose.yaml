@@ -17,6 +17,7 @@ services:
       - ./docker-data/tasks-aborted:/app/backend/online_tasks_aborted
       - ./docker-data/runtime:/app/backend/runtime
       - ./docker-data/logs:/app/backend/logs
+      - ./docker-data/cache:/app/backend/.cache
       - ${MODEL_DIR:-./docker-data/models}:/data/em2mem/models:ro
     expose:
       - "8000"
@@ -51,6 +52,7 @@ services:
       - ./docker-data/tasks-aborted:/app/backend/online_tasks_aborted
       - ./docker-data/runtime:/app/backend/runtime
       - ./docker-data/logs:/app/backend/logs
+      - ./docker-data/cache:/app/backend/.cache
       - ${MODEL_DIR:-./docker-data/models}:/data/em2mem/models:ro
 
   frontend:

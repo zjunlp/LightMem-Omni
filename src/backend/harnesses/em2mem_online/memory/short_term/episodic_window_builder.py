@@ -23,6 +23,7 @@ from harnesses.em2mem_online.reasoning.llm_config import (
     external_openai_api_key,
     external_openai_base_url,
     external_openai_model,
+    is_unsupported_reasoning_error as _looks_like_unsupported_reasoning,
     reasoning_options,
     merge_local_chat_request_kwargs,
     chat_response_text,
@@ -86,18 +87,6 @@ def _extract_json_object(text: str) -> dict[str, Any]:
     if not isinstance(obj, dict):
         raise ValueError("30s episodic response JSON is not an object.")
     return obj
-
-
-def _looks_like_unsupported_reasoning(exc: Exception) -> bool:
-    text = repr(exc).lower()
-    has_reasoning_field = "reasoning_effort" in text or "reasoning" in text
-    has_unsupported_signal = (
-        "unsupported" in text
-        or "unrecognized" in text
-        or "unknown" in text
-        or "unexpected" in text
-    )
-    return has_reasoning_field and has_unsupported_signal
 
 
 def _caption_for_event(event: dict[str, Any]) -> str:

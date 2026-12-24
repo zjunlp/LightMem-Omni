@@ -159,15 +159,13 @@ cp deploy/.env.example .env
 
 ### 2. Configure your model endpoint
 
-Update these entries in `.env` with your API URL, key, and model names (keep the remaining defaults):
+Update these entries in `.env` with your API URL, key, and model names (the remaining Quick Start defaults — OpenAI text embeddings, `EM2MEM_MEMORY_PROVIDER=openai`, and ASR disabled — are already preconfigured):
 
 ```dotenv
 OPENAI_BASE_URL=https://your-provider.example/v1
 OPENAI_API_KEY=your-api-key
-EM2MEM_MEMORY_MODEL=gpt-4o-mini
-EM2MEM_QUERY_RESPOND_MODEL=gpt-4o-mini
-EM2MEM_MST_REFINE_MODEL=gpt-4o-mini
-EM2MEM_MST_EPISODIC_MODEL=gpt-4o-mini
+OPENAI_MODEL=gpt-4o-mini
+EM2MEM_MEMORY_PROVIDER=openai
 EM2MEM_TEXT_EMBED_BACKEND=openai
 EM2MEM_TEXT_EMBED_MODEL=text-embedding-3-small
 EM2MEM_SKIP_ASR=1

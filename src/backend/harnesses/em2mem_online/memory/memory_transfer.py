@@ -141,6 +141,7 @@ def parse_memory(data: bytes, filename: str, format: str = "auto") -> list[dict[
 
 def build_imported_memory(session: Path, root: Path, project: Path, report) -> dict[str, Any]:
     """Run the normal memory builder and index initialization in isolation."""
+    backend_root = Path(__file__).resolve().parents[3]
     report("building_memory", 25)
     script = (
         "from pathlib import Path; from harnesses.em2mem_online.memory.long_term import build_online_em2mem_memory; "
@@ -149,11 +150,11 @@ def build_imported_memory(session: Path, root: Path, project: Path, report) -> d
     )
     for command, stage, progress in (
         ([sys.executable, "-c", script, session.name, str(root)], "building_memory", 30),
-        ([sys.executable, str(project / "harnesses/em2mem_online/workers/memory_worker_subprocess.py"), "build_retrieval_artifacts",
+        ([sys.executable, "-m", "harnesses.em2mem_online.workers.memory_worker_subprocess", "build_retrieval_artifacts",
           "--session-id", session.name, "--sessions-root", str(root)], "building_retrieval", 75),
     ):
         report(stage, progress)
-        result = subprocess.run(command, cwd=project, capture_output=True, text=True, timeout=3600)
+        result = subprocess.run(command, cwd=backend_root, capture_output=True, text=True, timeout=3600)
         with (session / "import_build.log").open("a", encoding="utf-8") as log:
             log.write(result.stdout + result.stderr)
         if result.returncode:

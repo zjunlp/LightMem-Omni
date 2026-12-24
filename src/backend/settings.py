@@ -8,6 +8,7 @@ from typing import Any
 
 import yaml
 
+from config_values import first_value
 from playground_policy import PlaygroundPolicy
 
 
@@ -82,6 +83,7 @@ class PlatformSettings:
     app_config: dict[str, Any] = field(default_factory=dict)
     enable_prostream: bool = False
     prostream_voice_dir: str = ""
+    configured_default_model: str | None = None
 
     @classmethod
     def load(cls, *, repo_root: Path | None = None, db_path: Path | None = None) -> "PlatformSettings":
@@ -106,6 +108,7 @@ class PlatformSettings:
             backend_root / storage_cfg.get("db_path", "runtime/platform_state.sqlite3")
         )
         public = PlaygroundPolicy.load(app_section.get("playground") or {})
+        configured_default_model = first_value("EM2MEM_QUERY_RESPOND_MODEL", "OPENAI_MODEL")
 
         return cls(
             repo_root=root,
@@ -124,7 +127,8 @@ class PlatformSettings:
             default_profile=app_section.get("default_profile", ""),
             openai_api_key=os.getenv("OPENAI_API_KEY", ""),
             openai_base_url=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-            default_model=os.getenv("EM2MEM_QUERY_RESPOND_MODEL", "gpt-4o-mini"),
+            default_model=configured_default_model or "gpt-4o-mini",
+            configured_default_model=configured_default_model,
             max_frame_bytes=ingress_limit("EM2MEM_FRAME_STREAM_MAX_BYTES", "max_frame_bytes"),
             max_audio_bytes=ingress_limit("EM2MEM_AUDIO_CHUNK_MAX_BYTES", "max_audio_bytes"),
             default_queue_capacity=int(ingress_cfg.get("default_queue_capacity", 64)),

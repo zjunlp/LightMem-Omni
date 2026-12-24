@@ -8,8 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from harnesses.em2mem_online.model_policy import worker_model, DEFAULT_MODEL
-from config_values import env_bool as _env_bool
+from harnesses.em2mem_online.model_policy import DEFAULT_MODEL, memory_llm, worker_model
+from config_values import env_bool as _env_bool, env_int
 from harnesses.em2mem_online.memory.long_term.em2mem_layout import seconds_to_hhmmssff
 from harnesses.em2mem_online.preprocess.io_utils import read_json, utc_now_iso, write_json_atomic
 
@@ -299,11 +299,11 @@ def _build_em2mem_memory_for_cache(
     model_name: str | None,
 ):
     from em2mem.embedding import EmbeddingModel
-    from em2mem.llm import LLMModel, PromptTemplateManager
+    from em2mem.llm import PromptTemplateManager
     from em2mem.memory.episodic.memory import EpisodicMemory
 
     embedding_model = EmbeddingModel()
-    llm = LLMModel(model_name=model_name or worker_model("memory", DEFAULT_MODEL))
+    llm = memory_llm(model_name or worker_model("memory", DEFAULT_MODEL), env_int("EM2MEM_MEMORY_LLM_RETRIES", 2))
     # This compatibility cache stores HippoRAG parquet/graph artifacts. The
     # main EM2Memory now uses dense RAG and has no native HippoRAG methods.
     episodic_memory = EpisodicMemory(

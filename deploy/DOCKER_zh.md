@@ -22,7 +22,7 @@
 cp deploy/.env.example .env
 ```
 
-模板默认加载本地文本向量模型，并调用讯飞转写。只用 API 试跑时，按[快速开始](../README_zh.md#quick-start)修改模型和三个语音开关，保留其他设置。四个视觉任务可以共用一个模型。文本向量请求复用 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，因此同一接口需支持图片输入和 `/embeddings`。
+模板已默认面向纯 API 快速试跑配置（启用 OpenAI 兼容文本向量、`EM2MEM_MEMORY_PROVIDER=openai` 并关闭语音识别）。按[快速开始](../README_zh.md#quick-start)填入接口地址、密钥和模型名，保留其他设置即可。未取消注释分角色模型项（`EM2MEM_*_MODEL`）时，所有视觉与记忆任务均默认共用 `OPENAI_MODEL`。文本向量请求复用 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，因此同一接口需支持图片输入和 `/embeddings`。
 
 <a id="bailian"></a>
 
@@ -33,10 +33,8 @@ cp deploy/.env.example .env
 ```dotenv
 OPENAI_BASE_URL=https://YOUR_WORKSPACE_ID.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
 OPENAI_API_KEY=your-dashscope-key
-EM2MEM_MEMORY_MODEL=qwen3-vl-plus
-EM2MEM_QUERY_RESPOND_MODEL=qwen3-vl-plus
-EM2MEM_MST_REFINE_MODEL=qwen3-vl-plus
-EM2MEM_MST_EPISODIC_MODEL=qwen3-vl-plus
+OPENAI_MODEL=qwen3-vl-plus
+EM2MEM_MEMORY_PROVIDER=openai
 EM2MEM_TEXT_EMBED_BACKEND=openai
 EM2MEM_TEXT_EMBED_MODEL=text-embedding-v4
 EM2MEM_TEXT_EMBED_BATCH_SIZE=10

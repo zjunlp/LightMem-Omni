@@ -8,6 +8,7 @@ from typing import Any
 
 from config_values import first_value
 from config_values import env_bool as _env_bool
+from harnesses.em2mem_online.model_policy import DEFAULT_MODEL, worker_model
 
 try:
     from dotenv import load_dotenv
@@ -122,7 +123,7 @@ def build_online_em2mem_memory(
 ) -> Path:
     session_dir = sessions_root / session_id
     layout = Em2MemOnlineLayout(session_dir=session_dir, session_id=session_id)
-    model = model_name or first_value("OPENAI_MODEL", "EM2MEM_MEMORY_MODEL") or "gpt-5"
+    model = model_name or worker_model("memory", DEFAULT_MODEL)
     log_path = layout.logs_root / "em2mem_memory_adapter.log"
     pipeline_mode = os.getenv("EM2MEM_PIPELINE_MODE", "mst").strip().lower()
     if pipeline_mode not in {"mst", "legacy", "hybrid"}:
@@ -364,11 +365,28 @@ def build_online_em2mem_memory(
 
     latest_day = _latest_caption_day(caption_30s)
     max_end_time = max((str(item.get("end_time", "00000000")) for item in caption_30s if str(item.get("date") or "DAY1") == latest_day), default="23595999")
+    graph_ready = not skip_episodic_sidecar and bool(sidecar_paths)
     config = {
         "session_id": session_id,
         "status": "memory_ready",
         "memory_version": building_memory_version,
         "latest_ready_memory_version": building_memory_version,
+        **(
+            {
+                "graph_version": building_memory_version,
+                "latest_graph_ready_version": building_memory_version,
+            }
+            if graph_ready
+            else {}
+        ),
+        **(
+            {
+                "semantic_version": building_memory_version,
+                "latest_semantic_ready_version": building_memory_version,
+            }
+            if semantic_memory_ready
+            else {}
+        ),
         "building_memory_version": None,
         "memory_build_state": "ready",
         "episodic_index_ready": True,
@@ -425,7 +443,7 @@ def build_online_em2mem_memory(
         "query_rag_args": {
             "subject": session_id,
             "retriever_model": model,
-            "respond_model": os.getenv("EM2MEM_RESPOND_MODEL", model),
+            "respond_model": first_value("EM2MEM_QUERY_RESPOND_MODEL", "EM2MEM_RESPOND_MODEL", default=model),
             "until_date": latest_day,
             "until_time": max_end_time,
             "episodic_caption_root": relative_to_session(layout.caption_root, session_dir),

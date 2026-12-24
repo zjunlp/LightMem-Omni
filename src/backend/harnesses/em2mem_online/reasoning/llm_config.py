@@ -5,7 +5,7 @@ from typing import Any
 
 from config_values import first_value, env_bool
 from config_values import env_int as _env_int
-from harnesses.em2mem_online.model_policy import worker_model, DEFAULT_MODEL
+from harnesses.em2mem_online.model_policy import worker_model, DEFAULT_MODEL, openai_provider_enabled
 from harnesses.em2mem_online.model_context import query_model
 
 
@@ -57,6 +57,28 @@ def reasoning_options(model: str, local: bool | None = None) -> dict[str, str]:
         if value.lower() in {"minimal", "low", "medium", "high", "xhigh"}:
             effort = value.lower()
     return {"reasoning_effort": effort}
+
+
+def is_unsupported_reasoning_error(exc: Exception) -> bool:
+    """Return True only when an endpoint rejects the reasoning_effort parameter (400/422)."""
+    status_code = getattr(exc, "status_code", None)
+    if status_code is not None and status_code not in {400, 422}:
+        return False
+    text = repr(exc).lower()
+    if "reasoning_effort" not in text and "reasoning.effort" not in text:
+        return False
+    return any(
+        token in text
+        for token in (
+            "unsupported",
+            "not supported",
+            "unrecognized",
+            "unknown",
+            "unexpected",
+            "extra_forbidden",
+            "invalid",
+        )
+    )
 
 
 def local_chat_request_kwargs(enabled: bool | None = None) -> dict[str, Any]:
@@ -136,8 +158,11 @@ def answer_openai_client_kwargs() -> dict[str, Any]:
     if profile := query_model.get():
         return {"api_key": profile.api_key, "base_url": profile.base_url, "local_mode": profile.local, "session_scoped": True}
     local = local_llm_enabled()
-    return {
+    kwargs: dict[str, Any] = {
         "api_key": local_openai_api_key() if local else external_openai_api_key(),
         "base_url": local_openai_base_url() if local else external_openai_base_url(),
         "local_mode": local,
     }
+    if openai_provider_enabled():
+        kwargs["session_scoped"] = True
+    return kwargs

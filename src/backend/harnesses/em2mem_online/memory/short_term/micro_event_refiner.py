@@ -17,6 +17,7 @@ from harnesses.em2mem_online.reasoning.llm_config import (
     external_openai_api_key,
     external_openai_base_url,
     external_openai_model,
+    is_unsupported_reasoning_error as _looks_like_unsupported_reasoning,
     reasoning_options,
     merge_local_chat_request_kwargs,
 )
@@ -179,17 +180,6 @@ def _finish_refine_timeline(
     refine["refine_timeline"] = timeline
     item["refine"] = refine
     return item
-
-def _looks_like_unsupported_reasoning(exc: Exception) -> bool:
-    text = repr(exc).lower()
-    has_reasoning_field = "reasoning_effort" in text or "reasoning" in text
-    has_unsupported_signal = (
-        "unsupported" in text
-        or "unrecognized" in text
-        or "unknown" in text
-        or "unexpected" in text
-    )
-    return has_reasoning_field and has_unsupported_signal
 
 
 def _select_keyframes(event: dict[str, Any], max_images: int, session_dir: Path | None = None) -> list[dict[str, Any]]:

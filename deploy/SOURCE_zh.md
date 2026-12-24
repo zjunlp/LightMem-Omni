@@ -22,10 +22,8 @@ test -f .env || cp .env.example .env
 ```dotenv
 OPENAI_BASE_URL=https://your-provider.example/v1
 OPENAI_API_KEY=your-api-key
-EM2MEM_MEMORY_MODEL=gpt-4o-mini
-EM2MEM_QUERY_RESPOND_MODEL=gpt-4o-mini
-EM2MEM_MST_REFINE_MODEL=gpt-4o-mini
-EM2MEM_MST_EPISODIC_MODEL=gpt-4o-mini
+OPENAI_MODEL=gpt-4o-mini
+EM2MEM_MEMORY_PROVIDER=openai
 EM2MEM_TEXT_EMBED_BACKEND=openai
 EM2MEM_TEXT_EMBED_MODEL=text-embedding-3-small
 EM2MEM_SKIP_ASR=1
